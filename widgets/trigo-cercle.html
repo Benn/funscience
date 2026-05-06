@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" id="htmlRoot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -74,6 +74,37 @@
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: 'Cercle trigonométrique',
+    canvasAria: 'Cercle trigonométrique avec sin, cos, tan de l\'angle θ',
+    ariaTheta: 'Angle theta en radians',
+    togSin: 'sin (rouge)',
+    togCos: 'cos (bleu)',
+    togCurve: 'Courbes défilantes',
+    docTitle: 'Cercle trigonométrique — Labo Maths & Physique',
+  },
+  en: {
+    title: 'Unit Circle',
+    canvasAria: 'Unit circle with sin, cos, tan of angle θ',
+    ariaTheta: 'Angle theta in radians',
+    togSin: 'sin (red)',
+    togCos: 'cos (blue)',
+    togCurve: 'Scrolling curves',
+    docTitle: 'Unit Circle — Maths & Physics Lab',
+  }
+};
+const t = T[lang] || T.fr;
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.canvasAria);
+document.getElementById('sTheta').setAttribute('aria-label', t.ariaTheta);
+document.getElementById('togSin').textContent = t.togSin;
+document.getElementById('togCos').textContent = t.togCos;
+document.getElementById('togCurve').textContent = t.togCurve;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 let W, H, R, cx, cy, theta = 0.8;

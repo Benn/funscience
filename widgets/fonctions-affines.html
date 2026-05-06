@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" id="htmlRoot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -116,6 +116,62 @@
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: 'Fonctions affines',
+    subtitle: 'f(x) = ax + b  ·  déplace les curseurs pour explorer',
+    canvasAria: 'Repère avec la droite f(x)=ax+b',
+    slopeOnly: 'pente seule',
+    offset: 'décalage',
+    groupA: 'Coefficient directeur — inclinaison de la droite',
+    groupB: 'Ordonnée à l\'origine — décalage vertical',
+    ariaA: 'Coefficient directeur a',
+    ariaB: 'Ordonnée à l\'origine b',
+    f0lbl: 'f(0) — valeur en x = 0',
+    rootlbl: 'Racine — où f(x) = 0',
+    allX: 'tout x',
+    none: 'aucune',
+    increasing: 'increasing ↗',
+    decreasing: 'decreasing ↘',
+    constant: 'constant →',
+    docTitle: 'Fonctions affines — Labo Maths & Physique',
+  },
+  en: {
+    title: 'Linear Functions',
+    subtitle: 'f(x) = ax + b  ·  move the sliders to explore',
+    canvasAria: 'Coordinate plane with the line f(x)=ax+b',
+    slopeOnly: 'slope only',
+    offset: 'offset',
+    groupA: 'Slope — inclination of the line',
+    groupB: 'y-intercept — vertical shift',
+    ariaA: 'Slope a',
+    ariaB: 'y-intercept b',
+    f0lbl: 'f(0) — value at x = 0',
+    rootlbl: 'Root — where f(x) = 0',
+    allX: 'all x',
+    none: 'none',
+    increasing: 'increasing ↗',
+    decreasing: 'decreasing ↘',
+    constant: 'constant →',
+    docTitle: 'Linear Functions — Maths & Physics Lab',
+  }
+};
+const t = T[lang] || T.fr;
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.querySelector('.subtitle').textContent = t.subtitle;
+document.getElementById('c').setAttribute('aria-label', t.canvasAria);
+document.querySelector('.legend .leg:nth-child(2) span').textContent = '(' + t.slopeOnly + ')';
+document.querySelector('.legend .leg:nth-child(3) span').textContent = '(' + t.offset + ')';
+document.querySelectorAll('.ctrl-title')[0].textContent = t.groupA;
+document.querySelectorAll('.ctrl-title')[1].textContent = t.groupB;
+document.getElementById('sA').setAttribute('aria-label', t.ariaA);
+document.getElementById('sB').setAttribute('aria-label', t.ariaB);
+document.querySelectorAll('.info-item .lbl')[0].textContent = t.f0lbl;
+document.querySelectorAll('.info-item .lbl')[1].textContent = t.rootlbl;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const RANGE  = 7;
@@ -234,9 +290,9 @@ function updateInfo() {
   document.getElementById('iFormule').textContent = prettyFormula(a, b);
   document.getElementById('iF0').textContent      = fmtCoeff(b);
   document.getElementById('iZero').textContent    =
-    an === 0 ? (bn === 0 ? 'tout x' : 'aucune') : `x = ${(-bn/an).toFixed(2)}`;
+    an === 0 ? (bn === 0 ? t.allX : t.none) : `x = ${(-bn/an).toFixed(2)}`;
 
-  const varTxt = an > 0 ? 'croissante ↗' : an < 0 ? 'décroissante ↘' : 'constante →';
+  const varTxt = an > 0 ? t.increasing : an < 0 ? t.decreasing : t.constant;
   document.getElementById('iHint').textContent = `· ${varTxt}`;
 }
 

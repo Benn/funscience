@@ -71,6 +71,43 @@
   <div class="info" id="infoBox"></div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: 'Proportionnalité',
+    ariaCanvas: 'Droite de proportionnalité y = kx passant par l\'origine',
+    ariaK: 'Coefficient de proportionnalité k',
+    ariaX: 'Valeur de x',
+    btnAnim: '▶ Animer la construction',
+    infoMultBy2: 'Si x est multiplié par 2 → y est multiplié par 2',
+    infoDivBy3: 'Si x est divisé par 3 → y est divisé par 3',
+    infoFor: 'Pour x =',
+    infoY: 'y =',
+    coefficient: 'coefficient k =',
+  },
+  en: {
+    title: 'Proportionality',
+    ariaCanvas: 'Proportionality line y = kx through the origin',
+    ariaK: 'Proportionality coefficient k',
+    ariaX: 'Value of x',
+    btnAnim: '▶ Animate construction',
+    infoMultBy2: 'If x is multiplied by 2 → y is multiplied by 2',
+    infoDivBy3: 'If x is divided by 3 → y is divided by 3',
+    infoFor: 'For x =',
+    infoY: 'y =',
+    coefficient: 'coefficient k =',
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = t.title + ' — Labo Maths & Physique';
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.ariaCanvas);
+document.getElementById('sK').setAttribute('aria-label', t.ariaK);
+document.getElementById('sX').setAttribute('aria-label', t.ariaX);
+document.getElementById('btnAnim').textContent = t.btnAnim;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const RANGE  = 7;
@@ -160,10 +197,10 @@ function updateTable() {
 function updateInfo() {
   const yP=k*xP;
   document.getElementById('infoBox').innerHTML=
-    `<b>y = ${k.toFixed(2)} × x</b> &nbsp;(coefficient k = ${k.toFixed(2)})<br>` +
-    `Si x est multiplié par 2 → y est multiplié par 2<br>` +
-    `Si x est divisé par 3 → y est divisé par 3<br>` +
-    `Pour x = ${xP.toFixed(1)} : y = ${k.toFixed(2)} × ${xP.toFixed(1)} = <b>${yP.toFixed(3)}</b>`;
+    `<b>y = ${k.toFixed(2)} × x</b> &nbsp;(${t.coefficient} ${k.toFixed(2)})<br>` +
+    `${t.infoMultBy2}<br>` +
+    `${t.infoDivBy3}<br>` +
+    `${t.infoFor} ${xP.toFixed(1)} : ${t.infoY} ${k.toFixed(2)} × ${xP.toFixed(1)} = <b>${yP.toFixed(3)}</b>`;
 }
 
 canvas.addEventListener('click', function(e) {

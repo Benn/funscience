@@ -5,6 +5,52 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Loi de Snell-Descartes — réfraction, réflexion et angle critique interactifs.">
   <title>Réfraction — Labo Maths &amp; Physique</title>
+  <script>
+    const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+    const T = {
+      fr: {
+        docTitle: 'Réfraction — Labo Maths & Physique',
+        title: 'Réfraction — Loi de Snell-Descartes',
+        ariaCanvas: 'Rayon incident, normale, rayon réfracté et rayon réfléchi',
+        milieu1: 'Milieu 1 (n₁)',
+        milieu2: 'Milieu 2 (n₂)',
+        lblTheta: 'θ₁ incidence (°) =',
+        lblN1: 'n₁ (milieu 1) =',
+        lblN2: 'n₂ (milieu 2) =',
+        ariaTheta: 'Angle d\'incidence theta1',
+        ariaN1: 'Indice de réfraction n1',
+        ariaN2: 'Indice de réfraction n2',
+        lblT1: 'θ₁ (incidence)',
+        lblT2: 'θ₂ (réfraction)',
+        lblCrit: 'Angle critique',
+        lblEtat: 'État',
+        stateRefraction: 'Réfraction',
+        stateTIR: 'Réflexion totale',
+        tirAlert: '⚠ Réflexion totale interne ! θ₁ > θ_critique — le rayon ne pénètre pas dans le milieu 2.',
+      },
+      en: {
+        docTitle: 'Refraction — Maths & Physics Lab',
+        title: 'Refraction — Snell\'s Law',
+        ariaCanvas: 'Incident ray, normal, refracted ray and reflected ray',
+        milieu1: 'Medium 1 (n₁)',
+        milieu2: 'Medium 2 (n₂)',
+        lblTheta: 'θ₁ incidence (°) =',
+        lblN1: 'n₁ (medium 1) =',
+        lblN2: 'n₂ (medium 2) =',
+        ariaTheta: 'Angle of incidence theta1',
+        ariaN1: 'Refractive index n1',
+        ariaN2: 'Refractive index n2',
+        lblT1: 'θ₁ (incidence)',
+        lblT2: 'θ₂ (refraction)',
+        lblCrit: 'Critical angle',
+        lblEtat: 'State',
+        stateRefraction: 'Refraction',
+        stateTIR: 'Total internal reflection',
+        tirAlert: '⚠ Total internal reflection! θ₁ > θ_critical — the ray does not enter medium 2.',
+      }
+    };
+    const t = T[lang] || T.fr;
+  </script>
   <style>
     :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
       --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
@@ -88,6 +134,25 @@
   </div>
 </div>
 <script>
+// Apply translations
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.ariaCanvas);
+document.querySelector('.milieu-labels span:first-child').textContent = t.milieu1;
+document.querySelector('.milieu-labels span:last-child').textContent = t.milieu2;
+document.querySelector('label[for="sTheta"]').textContent = t.lblTheta;
+document.querySelector('label[for="sN1"]').textContent = t.lblN1;
+document.querySelector('label[for="sN2"]').textContent = t.lblN2;
+document.getElementById('sTheta').setAttribute('aria-label', t.ariaTheta);
+document.getElementById('sN1').setAttribute('aria-label', t.ariaN1);
+document.getElementById('sN2').setAttribute('aria-label', t.ariaN2);
+document.querySelector('#dT1').previousElementSibling.textContent = t.lblT1;
+document.querySelector('#dT2').previousElementSibling.textContent = t.lblT2;
+document.querySelector('#dTcrit').previousElementSibling.textContent = t.lblCrit;
+document.querySelector('#dState').previousElementSibling.textContent = t.lblEtat;
+document.getElementById('tirAlert').textContent = t.tirAlert;
+
 const canvas=document.getElementById('c');
 const ctx=canvas.getContext('2d');
 let W,H,theta1=30*Math.PI/180,n1=1.0,n2=1.5;
@@ -217,7 +282,7 @@ function updateInfo(tir,theta2,sinT2){
   document.getElementById('dTcrit').textContent=critDeg;
   document.getElementById('dLHS').textContent=lhs;
   document.getElementById('dRHS').textContent=rhs;
-  document.getElementById('dState').textContent=tir?'Réflexion totale':'Réfraction';
+  document.getElementById('dState').textContent=tir?t.stateTIR:t.stateRefraction;
   document.getElementById('dState').style.color=tir?css('--coral'):css('--green');
   document.getElementById('tirAlert').classList.toggle('show',tir);
 }

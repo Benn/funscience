@@ -28,7 +28,7 @@
       border:none;border-radius:8px;font-family:var(--sans);font-size:.9rem;cursor:pointer;
       transition:opacity .15s; width: 100%; font-weight:bold;}
     .btn-anim:hover{opacity:.85}
-  
+
     .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
       padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
     .formula-box .katex-display{margin:.3em 0}
@@ -38,40 +38,90 @@
 </head>
 <body>
 <div class="widget">
-  <h1>Aire du cercle (Méthode des secteurs)</h1>
+  <h1 id="h1Title">Aire du cercle (Méthode des secteurs)</h1>
   <div class="formula-box">\[ \mathcal{A} = \pi r^2 \]</div>
   <div class="canvas-wrap">
     <canvas id="c" role="img" aria-label="Un cercle se découpe en secteurs qui s'assemblent pour former un rectangle"></canvas>
   </div>
   <div class="controls">
     <div class="row">
-      <label for="sN">Nombre de parts =</label>
+      <label for="sN" id="lblN">Nombre de parts =</label>
       <input type="range" id="sN" min="4" max="36" step="2" value="12">
       <span class="val" id="vN">12</span>
     </div>
     <div class="row">
-      <label for="sR">Rayon (r) =</label>
+      <label for="sR" id="lblR">Rayon (r) =</label>
       <input type="range" id="sR" min="2" max="10" step="1" value="5">
       <span class="val" id="vR">5</span>
     </div>
   </div>
   <div class="info">
-    <div class="info-line" style="color:var(--blue)">
+    <div class="info-line" style="color:var(--blue)" id="infoLine1">
       Largeur du "rectangle" ≈ Demi-périmètre = π × r
     </div>
-    <div class="info-line" style="color:var(--turquoise)">
+    <div class="info-line" style="color:var(--turquoise)" id="infoLine2">
       Hauteur du "rectangle" = Rayon = r
     </div>
-    <div class="info-line" style="color:var(--green); margin-top: 6px; font-size: 1.2rem;">
+    <div class="info-line" style="color:var(--green); margin-top: 6px; font-size: 1.2rem;" id="infoLine3">
       Aire = (π × r) × r = π × r² = <span id="vA">78.54</span>
     </div>
-    <div style="font-size: 0.85rem; color: var(--muted); margin-top: 6px; font-family: var(--sans);">
+    <div style="font-size: 0.85rem; color: var(--muted); margin-top: 6px; font-family: var(--sans);" id="infoDesc">
       Plus on augmente le nombre de parts, plus la forme réassemblée ressemble à un véritable rectangle parfait !
     </div>
   </div>
   <button class="btn-anim" id="btnAnim">▶ Démontrer (Découper et Réarranger)</button>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+
+const T = {
+  fr: {
+    title: 'Aire du Cercle — Labo Maths & Physique',
+    h1: 'Aire du cercle (Méthode des secteurs)',
+    canvasAria: "Un cercle se découpe en secteurs qui s'assemblent pour former un rectangle",
+    lblN: 'Nombre de parts =',
+    lblR: 'Rayon (r) =',
+    infoLine1: 'Largeur du "rectangle" ≈ Demi-périmètre = π × r',
+    infoLine2: 'Hauteur du "rectangle" = Rayon = r',
+    infoLine3Prefix: 'Aire = (π × r) × r = π × r² = ',
+    infoDesc: "Plus on augmente le nombre de parts, plus la forme réassemblée ressemble à un véritable rectangle parfait !",
+    canvasWidth: '≈ π × r (Demi-périmètre)',
+    canvasHeight: '≈ r',
+    btnDemonstrate: '▶ Démontrer (Découper et Réarranger)',
+    btnReset: '◀ Remettre en cercle',
+    btnRunning: '⏸ En cours…',
+  },
+  en: {
+    title: 'Circle Area — Maths & Physics Lab',
+    h1: 'Circle area (Sector method)',
+    canvasAria: 'A circle is sliced into sectors that reassemble into a rectangle',
+    lblN: 'Number of slices =',
+    lblR: 'Radius (r) =',
+    infoLine1: 'Width of "rectangle" ≈ Half-perimeter = π × r',
+    infoLine2: 'Height of "rectangle" = Radius = r',
+    infoLine3Prefix: 'Area = (π × r) × r = π × r² = ',
+    infoDesc: 'The more slices you add, the more the reassembled shape resembles a perfect rectangle!',
+    canvasWidth: '≈ π × r (Half-perimeter)',
+    canvasHeight: '≈ r',
+    btnDemonstrate: '▶ Demonstrate (Slice and Rearrange)',
+    btnReset: '◀ Restore circle',
+    btnRunning: '⏸ Running…',
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = t.title;
+document.getElementById('h1Title').textContent = t.h1;
+document.getElementById('c').setAttribute('aria-label', t.canvasAria);
+document.getElementById('lblN').textContent = t.lblN;
+document.getElementById('lblR').textContent = t.lblR;
+document.getElementById('infoLine1').textContent = t.infoLine1;
+document.getElementById('infoLine2').textContent = t.infoLine2;
+document.getElementById('infoLine3').innerHTML = t.infoLine3Prefix + '<span id="vA">78.54</span>';
+document.getElementById('infoDesc').textContent = t.infoDesc;
+document.getElementById('btnAnim').textContent = t.btnDemonstrate;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -82,9 +132,6 @@ let animProg = 0, animDir = 0, rafId;
 function resize() {
   const size = Math.min(canvas.parentElement.clientWidth, 750);
   W = canvas.width = size;
-  // Layout: Circle on top, rectangle on bottom.
-  // Circle takes 2R, Rectangle takes R. 
-  // We need enough padding.
   H = canvas.height = size * 0.7;
   draw();
 }
@@ -107,27 +154,20 @@ function getShortestRotation(from, to) {
 
 function draw() {
   ctx.clearRect(0,0,W,H);
-  
-  // Graphical sizing
-  // We want the rectangle to fit horizontally. Max width is pi * R_graphical
-  // W = pi * R_g + 2*pad => R_g = (W - 40) / pi
+
   const maxR = (W - 60) / Math.PI;
-  // Also need to fit vertically: circle (2*R) + rect (R) + gap(1R) = 4R
-  // H = 4*R_g + 40 => R_g = (H - 40) / 4
   const maxR_v = (H - 60) / 4;
-  const R = Math.min(maxR, maxR_v, 100); // Cap at 100px
-  
+  const R = Math.min(maxR, maxR_v, 100);
+
   const cCircle = {x: W/2, y: R + 30};
   const cRect   = {x: W/2, y: cCircle.y + 2.5 * R};
 
   const delta = (2 * Math.PI) / slices;
-  const w = 2 * R * Math.sin(delta / 2); // Chord length
+  const w = 2 * R * Math.sin(delta / 2);
   const x0 = cRect.x - (slices / 4) * w;
 
   for (let i = 0; i < slices; i++) {
-    // Staggered animation progress
-    const stagger = i * (0.3 / slices); 
-    // Normalized local progress: starts at stagger, ends at 1.0 (so takes 0.7 duration)
+    const stagger = i * (0.3 / slices);
     let p = (animProg - stagger) / 0.7;
     if (p < 0) p = 0;
     if (p > 1) p = 1;
@@ -135,39 +175,32 @@ function draw() {
 
     const isEven = (i % 2 === 0);
     const k = Math.floor(i / 2);
-    
-    // Initial state (in the circle)
-    // Slice i goes from angle: i*delta - pi/2 to (i+1)*delta - pi/2
-    const startAngle = i * delta - Math.PI/2;
-    const phi = startAngle + delta / 2; // bisector angle
 
-    // Target state (in the rectangle)
+    const startAngle = i * delta - Math.PI/2;
+    const phi = startAngle + delta / 2;
+
     const targetX = x0 + (isEven ? k * w : (k + 0.5) * w);
     const targetY = cRect.y + (isEven ? R/2 : -R/2);
     const targetRot = isEven ? -Math.PI/2 : Math.PI/2;
 
-    // Interpolate center and rotation
     const cx = cCircle.x + (targetX - cCircle.x) * ease;
     const cy = cCircle.y + (targetY - cCircle.y) * ease;
     const rot = phi + getShortestRotation(phi, targetRot) * ease;
 
-    // Draw slice
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(rot);
-    
+
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    // Draw arc from -delta/2 to delta/2 so the bisector is at angle 0
     ctx.arc(0, 0, R, -delta/2, delta/2, false);
     ctx.closePath();
-    
+
     ctx.fillStyle = isEven ? css('--turquoise') : css('--blue');
-    // Add a slight transparency to look like glass/pizza
     ctx.globalAlpha = 0.9;
     ctx.fill();
     ctx.globalAlpha = 1;
-    
+
     ctx.strokeStyle = css('--bg');
     ctx.lineWidth = 1;
     ctx.stroke();
@@ -181,12 +214,10 @@ function draw() {
     ctx.fillStyle = css('--text');
     ctx.font = `bold 16px ${css('--sans')}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    
-    // Top label (width)
-    ctx.fillText("≈ π × r (Demi-périmètre)", cRect.x, cRect.y - R/2 - 20);
-    // Side label (height)
+
+    ctx.fillText(t.canvasWidth, cRect.x, cRect.y - R/2 - 20);
     ctx.textAlign = 'left';
-    ctx.fillText("≈ r", cRect.x + (slices/4)*w + 15, cRect.y);
+    ctx.fillText(t.canvasHeight, cRect.x + (slices/4)*w + 15, cRect.y);
     ctx.globalAlpha = 1;
   }
 
@@ -196,15 +227,15 @@ function draw() {
 function animate() {
   if (animDir === 0) return;
   animProg += animDir * 0.012;
-  if (animProg >= 1) { animProg = 1; animDir = 0; document.getElementById('btnAnim').textContent='◀ Remettre en cercle'; }
-  if (animProg <= 0) { animProg = 0; animDir = 0; document.getElementById('btnAnim').textContent='▶ Démontrer (Découper et Réarranger)'; }
+  if (animProg >= 1) { animProg = 1; animDir = 0; document.getElementById('btnAnim').textContent = t.btnReset; }
+  if (animProg <= 0) { animProg = 0; animDir = 0; document.getElementById('btnAnim').textContent = t.btnDemonstrate; }
   draw();
   if (animDir !== 0) rafId = requestAnimationFrame(animate);
 }
 
 document.getElementById('btnAnim').addEventListener('click', function() {
   animDir = animProg > 0.5 ? -1 : 1;
-  this.textContent = '⏸ En cours…';
+  this.textContent = t.btnRunning;
   cancelAnimationFrame(rafId); rafId = requestAnimationFrame(animate);
 });
 document.getElementById('sN').addEventListener('input', function() {

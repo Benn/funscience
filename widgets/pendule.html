@@ -5,6 +5,54 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Pendule simple animé — T=2π√(L/g), graphe θ(t) et comparaison de deux pendules.">
   <title>Pendule simple — Labo Maths &amp; Physique</title>
+  <script>
+    const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+    const T = {
+      fr: {
+        title: 'Pendule simple',
+        docTitle: 'Pendule simple — Labo Maths & Physique',
+        ariaAnim: 'Animation du pendule',
+        ariaGraph: 'Graphe θ(t) de l\'oscillation du pendule',
+        btnStart: '▶ Démarrer',
+        btnPause: '⏸ Pause',
+        btnComp: '+ Comparer 2 pendules',
+        lblL: 'Longueur L (m) =',
+        lblT0: 'Angle θ₀ (°) =',
+        ariaL1: 'Longueur du pendule 1',
+        ariaT1: 'Angle initial du pendule 1',
+        p2label: 'Pendule 2 (violet)',
+        lblL2: 'Longueur L₂ (m) =',
+        lblT02: 'Angle θ₀₂ (°) =',
+        ariaL2: 'Longueur du pendule 2',
+        ariaT2: 'Angle initial du pendule 2',
+        lblPeriod1: 'Période T₁',
+        lblFreq1: 'Fréquence f₁',
+        lblPeriod2: 'Période T₂',
+      },
+      en: {
+        title: 'Simple Pendulum',
+        docTitle: 'Simple Pendulum — Maths & Physics Lab',
+        ariaAnim: 'Pendulum animation',
+        ariaGraph: 'θ(t) graph of pendulum oscillation',
+        btnStart: '▶ Start',
+        btnPause: '⏸ Pause',
+        btnComp: '+ Compare 2 pendulums',
+        lblL: 'Length L (m) =',
+        lblT0: 'Angle θ₀ (°) =',
+        ariaL1: 'Length of pendulum 1',
+        ariaT1: 'Initial angle of pendulum 1',
+        p2label: 'Pendulum 2 (violet)',
+        lblL2: 'Length L₂ (m) =',
+        lblT02: 'Angle θ₀₂ (°) =',
+        ariaL2: 'Length of pendulum 2',
+        ariaT2: 'Initial angle of pendulum 2',
+        lblPeriod1: 'Period T₁',
+        lblFreq1: 'Frequency f₁',
+        lblPeriod2: 'Period T₂',
+      }
+    };
+    const t = T[lang] || T.fr;
+  </script>
   <style>
     :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
       --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
@@ -83,6 +131,27 @@
   </div>
 </div>
 <script>
+// Apply translations
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.getElementById('btnPlay').textContent = t.btnStart;
+document.getElementById('btnComp').textContent = t.btnComp;
+document.querySelector('label[for="sL"]').textContent = t.lblL;
+document.querySelector('label[for="sT0"]').textContent = t.lblT0;
+document.querySelector('label[for="sL2"]').textContent = t.lblL2;
+document.querySelector('label[for="sT02"]').textContent = t.lblT02;
+document.getElementById('sL').setAttribute('aria-label', t.ariaL1);
+document.getElementById('sT0').setAttribute('aria-label', t.ariaT1);
+document.getElementById('sL2').setAttribute('aria-label', t.ariaL2);
+document.getElementById('sT02').setAttribute('aria-label', t.ariaT2);
+document.getElementById('cPend').setAttribute('aria-label', t.ariaAnim);
+document.getElementById('cGraph').setAttribute('aria-label', t.ariaGraph);
+document.querySelector('.p2-label').textContent = t.p2label;
+document.querySelector('#iT1').previousElementSibling.textContent = t.lblPeriod1;
+document.querySelector('#iF1').previousElementSibling.textContent = t.lblFreq1;
+document.querySelector('#iT2').previousElementSibling.textContent = t.lblPeriod2;
+
 const G=9.81;
 let L1=1,th0_1=20*Math.PI/180,L2=2,th0_2=20*Math.PI/180;
 let running=false,rafId,elapsed=0,lastTS=null,showP2=false;
@@ -200,8 +269,8 @@ function loop(ts){
 }
 
 document.getElementById('btnPlay').addEventListener('click',function(){
-  if(running){running=false;cancelAnimationFrame(rafId);this.textContent='▶ Démarrer';lastTS=null;}
-  else{running=true;this.textContent='⏸ Pause';rafId=requestAnimationFrame(loop);}
+  if(running){running=false;cancelAnimationFrame(rafId);this.textContent=t.btnStart;lastTS=null;}
+  else{running=true;this.textContent=t.btnPause;rafId=requestAnimationFrame(loop);}
 });
 document.getElementById('btnComp').addEventListener('click',function(){
   showP2=!showP2; this.classList.toggle('on',showP2); this.setAttribute('aria-pressed',showP2);

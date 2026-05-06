@@ -5,6 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Conservation de l'énergie mécanique sur une piste en U (cinétique et potentielle).">
   <title>Énergie Mécanique — Labo Maths & Physique</title>
+  <script>
+    const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+    const T = {
+      fr: {
+        docTitle: 'Énergie Mécanique — Labo Maths & Physique',
+        title: 'Conservation de l\'Énergie Mécanique (Em = Ep + Ec)',
+        ariaCanvas: 'Un wagonnet roule sur une piste en forme de U. Des barres montrent le transfert entre énergie potentielle et cinétique.',
+        lblH: 'Hauteur initiale (h₀) =',
+        btnRelease: '▶ Lâcher le wagonnet',
+        btnStop: '⏹ Arrêter et Réinitialiser',
+        legendEp: 'Énergie Potentielle (Ep)',
+        legendEc: 'Énergie Cinétique (Ec)',
+        legendEm: 'Énergie Mécanique totale (Em)',
+        lblEp: 'Ep = mgh (J, m=1 kg)',
+        lblEc: 'Ec = ½mv² (J)',
+        lblEm: 'Em = Ep + Ec (J)',
+        pedagogy: '<b>Conservation de l\'énergie mécanique :</b> sans frottement, l\'énergie mécanique totale Em = Ep + Ec reste <b>constante</b> tout au long du mouvement. Ce qui est perdu en énergie potentielle est gagné en énergie cinétique, et inversement.<br><b>En haut :</b> Ec = 0, Ep = Em (toute l\'énergie est potentielle). <b>En bas :</b> Ep = 0, Ec = Em (toute l\'énergie est cinétique).<br><b>À observer :</b> les barres Ep + Ec forment toujours la même hauteur — c\'est la loi de conservation.',
+      },
+      en: {
+        docTitle: 'Mechanical Energy — Maths & Physics Lab',
+        title: 'Conservation of Mechanical Energy (Em = Ep + Ec)',
+        ariaCanvas: 'A cart rolls on a U-shaped track. Bars show the transfer between potential and kinetic energy.',
+        lblH: 'Initial height (h₀) =',
+        btnRelease: '▶ Release the cart',
+        btnStop: '⏹ Stop and Reset',
+        legendEp: 'Potential Energy (Ep)',
+        legendEc: 'Kinetic Energy (Ec)',
+        legendEm: 'Total Mechanical Energy (Em)',
+        lblEp: 'Ep = mgh (J, m=1 kg)',
+        lblEc: 'Ec = ½mv² (J)',
+        lblEm: 'Em = Ep + Ec (J)',
+        pedagogy: '<b>Conservation of mechanical energy:</b> without friction, the total mechanical energy Em = Ep + Ec remains <b>constant</b> throughout the motion. What is lost as potential energy is gained as kinetic energy, and vice versa.<br><b>At top:</b> Ec = 0, Ep = Em (all energy is potential). <b>At bottom:</b> Ep = 0, Ec = Em (all energy is kinetic).<br><b>To observe:</b> the Ep + Ec bars always add to the same height — this is the conservation law.',
+      }
+    };
+    const t = T[lang] || T.fr;
+  </script>
   <style>
     :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;--turquoise:#14B8A6;
       --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
@@ -75,6 +111,23 @@
   </div>
 </div>
 <script>
+// Apply translations
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.ariaCanvas);
+document.querySelector('label[for="sH"]').textContent = t.lblH;
+document.getElementById('btnAnim').textContent = t.btnRelease;
+const legendDots = document.querySelectorAll('.legends div');
+legendDots[0].childNodes[1].textContent = t.legendEp;
+legendDots[1].childNodes[1].textContent = t.legendEc;
+legendDots[2].childNodes[1].textContent = t.legendEm;
+const evalDivs = document.querySelectorAll('.evals > div');
+evalDivs[0].querySelector('.lbl').textContent = t.lblEp;
+evalDivs[1].querySelector('.lbl').textContent = t.lblEc;
+evalDivs[2].querySelector('.lbl').textContent = t.lblEm;
+document.querySelector('.pedagogy').innerHTML = t.pedagogy;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -237,11 +290,11 @@ document.getElementById('btnAnim').addEventListener('click', function() {
     running = false;
     cancelAnimationFrame(rafId);
     resetSim();
-    this.textContent = '▶ Lâcher le wagonnet';
+    this.textContent = t.btnRelease;
   } else {
     resetSim();
     running = true;
-    this.textContent = '⏹ Arrêter et Réinitialiser';
+    this.textContent = t.btnStop;
     loop();
   }
 });

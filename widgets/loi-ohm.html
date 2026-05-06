@@ -131,6 +131,45 @@
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: "Loi d'Ohm — U = R × I",
+    ariaCircuit: "Schéma du circuit électrique avec générateur, résistance et ampoule",
+    ariaR: "Résistance R en ohms",
+    ariaU: "Tension U en volts",
+    lblIntensity: "Intensité I",
+    lblVoltage: "Tension U",
+    lblPower: "Puissance P",
+    bulbCaption: "Ampoule : luminosité proportionnelle à P",
+    lawsTitle: "Les trois lois fondamentales",
+  },
+  en: {
+    title: "Ohm's Law — U = R × I",
+    ariaCircuit: "Electrical circuit diagram with generator, resistor and bulb",
+    ariaR: "Resistance R in ohms",
+    ariaU: "Voltage U in volts",
+    lblIntensity: "Current I",
+    lblVoltage: "Voltage U",
+    lblPower: "Power P",
+    bulbCaption: "Bulb: brightness proportional to P",
+    lawsTitle: "The three fundamental laws",
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = "Loi d'Ohm — Labo Maths & Physique";
+document.querySelector('h1').textContent = t.title;
+document.getElementById('circuitSVG').setAttribute('aria-label', t.ariaCircuit);
+document.getElementById('sR').setAttribute('aria-label', t.ariaR);
+document.getElementById('sU').setAttribute('aria-label', t.ariaU);
+document.querySelectorAll('.r-item .lbl')[0].textContent = t.lblIntensity;
+document.querySelectorAll('.r-item .lbl')[1].textContent = t.lblVoltage;
+document.querySelectorAll('.r-item .lbl')[2].textContent = t.lblPower;
+document.querySelector('.circuit-wrap > div').textContent = t.bulbCaption;
+document.querySelector('.laws h3').textContent = t.lawsTitle;
+
 let R=10, U=12;
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 

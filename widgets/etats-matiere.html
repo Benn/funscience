@@ -88,6 +88,76 @@
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: 'États de la matière (eau)',
+    ariaCanvas: 'Simulation de particules selon leur état solide, liquide ou gazeux',
+    ariaTemp: 'Température en degrés Celsius',
+    labelTemp: 'Température =',
+    phase0: '0°C (fusion)',
+    phase100: '100°C (ébullition)',
+    phase200: '200°C',
+    lblEtat: 'État',
+    lblEk: 'Énergie cinétique moy.',
+    lblDist: 'Distances interpart.',
+    stateSolid: 'Solide',
+    stateLiquid: 'Liquide',
+    stateGas: 'Gaz',
+    ekLow: 'Très faible',
+    ekMed: 'Modérée',
+    ekHigh: 'Élevée',
+    distSolid: 'Très proches (≈ d₀)',
+    distLiquid: 'Proches (≈ 1.1 d₀)',
+    distGas: 'Grandes (≈ 10–100 d₀)',
+    canvasSolid: 'SOLIDE — arrangement ordonné, vibrations',
+    canvasLiquid: 'LIQUIDE — mouvement modéré, cohésion',
+    canvasGas: 'GAZ — mouvement rapide, chocs fréquents',
+    pedagogy: '<b>Principe :</b> l\'état de la matière résulte de la compétition entre l\'<b>énergie cinétique</b> (agitation thermique, croît avec T) et les <b>forces intermoléculaires</b> (liaisons, constantes).<br>— <b>Solide :</b> liaisons dominantes ; les molécules vibrent autour de positions fixes, arrangement ordonné.<br>— <b>Liquide :</b> équilibre partiel ; les molécules restent liées mais peuvent glisser les unes sur les autres.<br>— <b>Gaz :</b> agitation thermique dominante ; molécules quasi-libres, chocs élastiques, très espacées.',
+  },
+  en: {
+    title: 'States of Matter (water)',
+    ariaCanvas: 'Particle simulation according to solid, liquid or gas state',
+    ariaTemp: 'Temperature in degrees Celsius',
+    labelTemp: 'Temperature =',
+    phase0: '0°C (melting)',
+    phase100: '100°C (boiling)',
+    phase200: '200°C',
+    lblEtat: 'State',
+    lblEk: 'Avg. kinetic energy',
+    lblDist: 'Inter-particle dist.',
+    stateSolid: 'Solid',
+    stateLiquid: 'Liquid',
+    stateGas: 'Gas',
+    ekLow: 'Very low',
+    ekMed: 'Moderate',
+    ekHigh: 'High',
+    distSolid: 'Very close (≈ d₀)',
+    distLiquid: 'Close (≈ 1.1 d₀)',
+    distGas: 'Large (≈ 10–100 d₀)',
+    canvasSolid: 'SOLID — ordered arrangement, vibrations',
+    canvasLiquid: 'LIQUID — moderate motion, cohesion',
+    canvasGas: 'GAS — rapid motion, frequent collisions',
+    pedagogy: '<b>Principle:</b> the state of matter results from the competition between <b>kinetic energy</b> (thermal agitation, increases with T) and <b>intermolecular forces</b> (bonds, constant).<br>— <b>Solid:</b> bonds dominate; molecules vibrate around fixed positions, ordered arrangement.<br>— <b>Liquid:</b> partial equilibrium; molecules remain bonded but can slide past one another.<br>— <b>Gas:</b> thermal agitation dominates; nearly free molecules, elastic collisions, widely spaced.',
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = t.title + ' — Labo Maths & Physique';
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.ariaCanvas);
+document.getElementById('sTemp').setAttribute('aria-label', t.ariaTemp);
+document.querySelector('label[for="sTemp"]').textContent = t.labelTemp;
+const phaseLabels = document.querySelectorAll('.phase-labels span');
+phaseLabels[0].textContent = t.phase0;
+phaseLabels[1].textContent = t.phase100;
+phaseLabels[2].textContent = t.phase200;
+document.querySelectorAll('.info-item .lbl')[0].textContent = t.lblEtat;
+document.querySelectorAll('.info-item .lbl')[1].textContent = t.lblEk;
+document.querySelectorAll('.info-item .lbl')[2].textContent = t.lblDist;
+document.querySelector('.pedagogy').innerHTML = t.pedagogy;
+
 const canvas=document.getElementById('c');
 const ctx=canvas.getContext('2d');
 const N=36; // number of particles
@@ -223,18 +293,18 @@ function draw(dt){
   ctx.fillRect(0,H-28,W,28); ctx.globalAlpha=1;
   ctx.fillStyle=color; ctx.font=`bold ${Math.max(11,W*.027)}px ${css('--sans')}`;
   ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillText(state==='solid'?'SOLIDE — arrangement ordonné, vibrations':
-    state==='liquid'?'LIQUIDE — mouvement modéré, cohésion':'GAZ — mouvement rapide, chocs fréquents',W/2,H-14);
+  ctx.fillText(state==='solid'?t.canvasSolid:
+    state==='liquid'?t.canvasLiquid:t.canvasGas,W/2,H-14);
 
   updateInfo();
 }
 
 function updateInfo(){
   const state=stateOf(T);
-  const ek=T<=0?'Très faible':T<100?'Modérée':'Élevée';
-  const dist=state==='solid'?'Très proches (≈ d₀)': state==='liquid'?'Proches (≈ 1.1 d₀)':'Grandes (≈ 10–100 d₀)';
+  const ek=T<=0?t.ekLow:T<100?t.ekMed:t.ekHigh;
+  const dist=state==='solid'?t.distSolid: state==='liquid'?t.distLiquid:t.distGas;
   const colors={solid:css('--blue'),liquid:css('--green'),gas:css('--coral')};
-  document.getElementById('iState').textContent=state==='solid'?'Solide':state==='liquid'?'Liquide':'Gaz';
+  document.getElementById('iState').textContent=state==='solid'?t.stateSolid:state==='liquid'?t.stateLiquid:t.stateGas;
   document.getElementById('iState').style.color=colors[state];
   document.getElementById('iEk').textContent=ek;
   document.getElementById('iDist').textContent=dist;

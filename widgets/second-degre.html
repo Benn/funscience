@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" id="htmlRoot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -63,6 +63,45 @@
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: 'Second degré — f(x) = ax² + bx + c',
+    canvasAria: 'Parabole f(x)=ax²+bx+c avec sommet et racines',
+    ariaA: 'Coefficient a', ariaB: 'Coefficient b', ariaC: 'Coefficient c',
+    lblFormule: 'Formule', lblSommet: 'Sommet S', lblDiscriminant: 'Discriminant Δ',
+    lblRacines: 'Racines', lblParabole: 'Parabole', lblAxe: 'Axe sym.',
+    noRoot: 'pas de racine réelle', doubleRoot: 'double',
+    smilesPos: '☺ sourit (a > 0)', smileNeg: '☹ pleure (a < 0)', smileLine: 'droite (a = 0)',
+    docTitle: 'Second degré — Labo Maths & Physique',
+  },
+  en: {
+    title: 'Quadratic — f(x) = ax² + bx + c',
+    canvasAria: 'Parabola f(x)=ax²+bx+c with vertex and roots',
+    ariaA: 'Coefficient a', ariaB: 'Coefficient b', ariaC: 'Coefficient c',
+    lblFormule: 'Formula', lblSommet: 'Vertex S', lblDiscriminant: 'Discriminant Δ',
+    lblRacines: 'Roots', lblParabole: 'Parabola', lblAxe: 'Axis of sym.',
+    noRoot: 'no real root', doubleRoot: 'double',
+    smilesPos: '☺ opens up (a > 0)', smileNeg: '☹ opens down (a < 0)', smileLine: 'line (a = 0)',
+    docTitle: 'Quadratic — Maths & Physics Lab',
+  }
+};
+const t = T[lang] || T.fr;
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.canvasAria);
+document.getElementById('sA').setAttribute('aria-label', t.ariaA);
+document.getElementById('sB').setAttribute('aria-label', t.ariaB);
+document.getElementById('sC').setAttribute('aria-label', t.ariaC);
+const infoLbls = document.querySelectorAll('.info-item .lbl');
+infoLbls[0].textContent = t.lblFormule;
+infoLbls[1].textContent = t.lblSommet;
+infoLbls[2].textContent = t.lblDiscriminant;
+infoLbls[3].textContent = t.lblRacines;
+infoLbls[4].textContent = t.lblParabole;
+infoLbls[5].textContent = t.lblAxe;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const RANGE  = 7;
@@ -168,13 +207,13 @@ function updateInfo() {
   else if (delta > 0) {
     const sqD = Math.sqrt(delta);
     const x1 = (-b-sqD)/(2*a), x2 = (-b+sqD)/(2*a);
-    document.getElementById('iR').textContent = `${Math.min(x1,x2).toFixed(3)} et ${Math.max(x1,x2).toFixed(3)}`;
+    document.getElementById('iR').textContent = `${Math.min(x1,x2).toFixed(3)} ; ${Math.max(x1,x2).toFixed(3)}`;
   } else if (delta === 0) {
-    document.getElementById('iR').textContent = `double : ${(-b/(2*a)).toFixed(3)}`;
+    document.getElementById('iR').textContent = `${t.doubleRoot} : ${(-b/(2*a)).toFixed(3)}`;
   } else {
-    document.getElementById('iR').textContent = 'pas de racine réelle';
+    document.getElementById('iR').textContent = t.noRoot;
   }
-  document.getElementById('iSmile').textContent = a > 0 ? '☺ sourit (a > 0)' : a < 0 ? '☹ pleure (a < 0)' : 'droite (a = 0)';
+  document.getElementById('iSmile').textContent = a > 0 ? t.smilesPos : a < 0 ? t.smileNeg : t.smileLine;
 }
 
 ['sA','sB','sC'].forEach(id => {

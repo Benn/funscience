@@ -5,6 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Titrage pH-métrique d'un acide fort par une base forte avec suivi du pH.">
   <title>Titrage pH-métrique — Labo Maths & Physique</title>
+  <script>
+    const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+    const T = {
+      fr: {
+        docTitle: 'Titrage pH-métrique — Labo Maths & Physique',
+        title: 'Titrage pH-métrique',
+        ariaBeaker: 'Bécher et burette',
+        ariaGraph: 'Courbe de titrage pH = f(V)',
+        lblV: 'Volume versé V<sub>b</sub> =',
+        lblPH: 'pH actuel',
+        lblZone: 'Zone de titrage',
+        lblVeq: 'V éq. = 20.0 mL',
+        lblIndicator: 'Indicateur (BBT)',
+        colorYellow: 'Jaune',
+        colorBlue: 'Bleu',
+        colorGreen: 'Vert',
+        zoneBefore: 'Avant éq.',
+        zoneAfter: 'Après éq.',
+        zoneAt: '≈ Équivalence',
+        graphLabel: 'Éq.',
+        pedagogy: '<b>Titrage :</b> on verse une solution de soude (NaOH, concentration connue) dans un bécher contenant de l\'acide chlorhydrique (HCl, concentration inconnue). Les ions H⁺ et OH⁻ se neutralisent exactement au <b>point d\'équivalence</b> (V = 20 mL ici).<br><b>Saut de pH :</b> avant l\'équivalence, les H₃O⁺ en excès tamponnent le milieu. Au point d\'équivalence, la solution est neutre (pH = 7). Au-delà, les OH⁻ dominent et le pH monte rapidement.<br><b>BBT (bleu de bromothymol) :</b> vire du jaune (acide) au bleu (basique) en passant par le vert autour de pH 7 — il signale visuellement l\'équivalence.',
+      },
+      en: {
+        docTitle: 'pH Titration — Maths & Physics Lab',
+        title: 'pH Titration',
+        ariaBeaker: 'Beaker and burette',
+        ariaGraph: 'Titration curve pH = f(V)',
+        lblV: 'Volume added V<sub>b</sub> =',
+        lblPH: 'Current pH',
+        lblZone: 'Titration zone',
+        lblVeq: 'V eq. = 20.0 mL',
+        lblIndicator: 'Indicator (BTB)',
+        colorYellow: 'Yellow',
+        colorBlue: 'Blue',
+        colorGreen: 'Green',
+        zoneBefore: 'Before eq.',
+        zoneAfter: 'After eq.',
+        zoneAt: '≈ Equivalence',
+        graphLabel: 'Eq.',
+        pedagogy: '<b>Titration:</b> a sodium hydroxide solution (NaOH, known concentration) is added to a beaker containing hydrochloric acid (HCl, unknown concentration). H⁺ and OH⁻ ions neutralize exactly at the <b>equivalence point</b> (V = 20 mL here).<br><b>pH jump:</b> before equivalence, excess H₃O⁺ buffers the solution. At equivalence, the solution is neutral (pH = 7). Beyond that, OH⁻ dominates and pH rises rapidly.<br><b>BTB (bromothymol blue):</b> changes from yellow (acid) to blue (basic) passing through green around pH 7 — it visually signals the equivalence point.',
+      }
+    };
+    const t = T[lang] || T.fr;
+  </script>
   <style>
     :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
       --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
@@ -83,6 +127,19 @@
   </div>
 </div>
 <script>
+// Apply translations
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.getElementById('cBeaker').setAttribute('aria-label', t.ariaBeaker);
+document.getElementById('cGraph').setAttribute('aria-label', t.ariaGraph);
+document.querySelector('label[for="sV"]').innerHTML = t.lblV;
+document.querySelector('#iPH').previousElementSibling.textContent = t.lblPH;
+document.querySelector('#iZone').previousElementSibling.textContent = t.lblZone;
+document.querySelector('#iRatio').previousElementSibling.textContent = t.lblVeq;
+document.querySelector('#iColor').previousElementSibling.textContent = t.lblIndicator;
+document.querySelector('.pedagogy').innerHTML = t.pedagogy;
+
 const cBeaker = document.getElementById('cBeaker');
 const ctxB = cBeaker.getContext('2d');
 const cGraph = document.getElementById('cGraph');
@@ -108,9 +165,9 @@ function calcPH(v) {
 }
 
 function getBBTColor(phValue) {
-  if (phValue < 6.0) return { name: "Jaune", hex: "#e0ca3c", rgb: "224,202,60" };
-  if (phValue > 7.6) return { name: "Bleu", hex: "#3c8ee0", rgb: "60,142,224" };
-  return { name: "Vert", hex: "#3ce082", rgb: "60,224,130" };
+  if (phValue < 6.0) return { name: t.colorYellow, hex: "#e0ca3c", rgb: "224,202,60" };
+  if (phValue > 7.6) return { name: t.colorBlue, hex: "#3c8ee0", rgb: "60,142,224" };
+  return { name: t.colorGreen, hex: "#3ce082", rgb: "60,224,130" };
 }
 
 function resize() {
@@ -207,7 +264,7 @@ function drawGraph() {
   ctxG.beginPath(); ctxG.arc(toX(20), toY(7), 5, 0, Math.PI*2); ctxG.fill();
   ctxG.font = `10px ${css('--mono')}`;
   ctxG.textAlign = 'left'; ctxG.textBaseline = 'bottom';
-  ctxG.fillText('Éq.', toX(20)+6, toY(7));
+  ctxG.fillText(t.graphLabel, toX(20)+6, toY(7));
 
   // Current Point
   ctxG.fillStyle = css('--violet');
@@ -224,9 +281,9 @@ function drawAll() {
   const ratio = Math.round((Vb / Ve) * 100);
   document.getElementById('iRatio').textContent = ratio + ' %';
   const zoneEl = document.getElementById('iZone');
-  if (Vb < Ve - 0.3) { zoneEl.textContent = 'Avant éq.'; zoneEl.style.color = css('--amber'); }
-  else if (Vb > Ve + 0.3) { zoneEl.textContent = 'Après éq.'; zoneEl.style.color = css('--blue'); }
-  else { zoneEl.textContent = '≈ Équivalence'; zoneEl.style.color = css('--green'); }
+  if (Vb < Ve - 0.3) { zoneEl.textContent = t.zoneBefore; zoneEl.style.color = css('--amber'); }
+  else if (Vb > Ve + 0.3) { zoneEl.textContent = t.zoneAfter; zoneEl.style.color = css('--blue'); }
+  else { zoneEl.textContent = t.zoneAt; zoneEl.style.color = css('--green'); }
   drawBeaker();
   drawGraph();
 }

@@ -10,8 +10,8 @@
 <body>
 
 <header class="site-header">
-  <h1>Labo de maths &amp; physique</h1>
-  <p>Du CM2 à la Terminale &nbsp;·&nbsp; 17 widgets interactifs</p>
+  <h1 id="siteTitle">Labo de maths &amp; physique</h1>
+  <p id="siteSubtitle">Du CM2 à la Terminale &nbsp;·&nbsp; <span id="widgetCount"></span> widgets interactifs</p>
 </header>
 
 <div class="controls-bar">
@@ -31,6 +31,8 @@
     <button class="filter-btn" data-filter="level" data-value="college">Collège</button>
     <button class="filter-btn" data-filter="level" data-value="lycee">Lycée</button>
   </div>
+
+  <button id="langToggle" class="lang-toggle" aria-label="Switch language">EN</button>
 </div>
 
 <main>
@@ -639,6 +641,156 @@ const modalClose  = document.getElementById('modalClose');
 
 let activeSubject = 'all';
 let activeLevel   = 'all';
+let currentLang   = 'fr';
+
+// ── Translations ──────────────────────────────────────────────────────────────
+const T = {
+  fr: {
+    siteTitle:    'Labo de maths & physique',
+    siteSubtitle: 'Du CM2 à la Terminale',
+    widgetsLabel: 'widgets interactifs',
+    searchPlaceholder: 'Rechercher…',
+    noResults: 'Aucun widget ne correspond à votre recherche.',
+    modalHint: 'Échap pour fermer',
+    btnOpen:   'Ouvrir',
+    filters: {
+      subject: { all: 'Toutes matières', maths: 'Maths', physique: 'Physique', chimie: 'Chimie' },
+      level:   { all: 'Tous niveaux', cm2: 'CM2–6e', college: 'Collège', lycee: 'Lycée' }
+    },
+    badges: {
+      'CM2–6e': 'CM2–6e', 'Collège': 'Collège', 'Lycée': 'Lycée', 'Collège/Lycée': 'Collège/Lycée',
+      'Maths': 'Maths', 'Physique': 'Physique', 'Chimie': 'Chimie'
+    },
+    cards: {
+      'fractions':              { title: 'Fractions',                      desc: '+, −, ×, ÷ — rectangles colorés et calcul pas à pas.' },
+      'proportionnalite':       { title: 'Proportionnalité',               desc: 'Tableau de proportionnalité, droite passant par l\'origine.' },
+      'pythagore':              { title: 'Théorème de Pythagore',          desc: 'a² + b² = c² — visualisez les carrés sur chaque côté du triangle.' },
+      'transformations':        { title: 'Transformations géométriques',   desc: 'Translation, rotation, symétrie axiale, homothétie — interactif.' },
+      'loi-ohm':                { title: 'Loi d\'Ohm',                     desc: 'U = RI — circuit interactif avec ampoule à luminosité variable.' },
+      'etats-matiere':          { title: 'États de la matière',            desc: 'Simulation de particules : solide, liquide, gaz selon T (°C).' },
+      'polygones':              { title: 'Périmètre et aire des polygones',desc: 'Déplacez les sommets pour voir les valeurs changer en direct.' },
+      'aire-triangle':          { title: 'Aire d\'un triangle',            desc: 'Démonstration visuelle : A = (b × h) / 2 par pliage de rectangle.' },
+      'somme-angles-triangle':  { title: 'Somme des angles',               desc: 'Démonstration animée : la somme des 3 angles d\'un triangle vaut 180°.' },
+      'pi-perimetre-cercle':    { title: 'Périmètre et nombre π',          desc: 'Déroulement interactif d\'un cercle pour comprendre P = π × d.' },
+      'aire-cercle':            { title: 'Aire du cercle',                 desc: 'Découpage en secteurs pour démontrer A = π × r² (Archimède).' },
+      'thales':                 { title: 'Théorème de Thalès',             desc: 'Sécantes et parallèles : conservation des proportions géométriques.' },
+      'lumiere-ombres':         { title: 'Lumière et ombres',              desc: 'Source lumineuse mobile, objet, zone d\'ombre projetée.' },
+      'phases-lune':            { title: 'Phases de la lune',              desc: 'Animation du système Terre-Lune et vue observateur.' },
+      'equilibre-chimique':     { title: 'Équilibre des réactions',        desc: 'Ajustez les coefficients stœchiométriques pour équilibrer.' },
+      'atome-bohr':             { title: 'Modèle de Bohr',                 desc: 'Modèle planétaire de l\'atome (Z=1 à 20) avec couches K, L, M, N.' },
+      'identites-remarquables': { title: 'Identités remarquables',         desc: '(a+b)², (a−b)², (a+b)(a−b) — démonstration géométrique interactive.' },
+      'fonctions-affines':      { title: 'Fonctions affines',              desc: 'f(x) = ax + b — explorez la pente et l\'ordonnée à l\'origine.' },
+      'second-degre':           { title: 'Fonctions du second degré',      desc: 'f(x) = ax²+bx+c — discriminant, sommet, racines réelles.' },
+      'trigo-cercle':           { title: 'Cercle trigonométrique',         desc: 'sin θ, cos θ, tan θ — projections animées sur le cercle unité.' },
+      'derivee':                { title: 'Dérivée — tangente mobile',      desc: 'Tangente mobile sur x², x³, sin(x), |x| — courbe dérivée visible.' },
+      'suites':                 { title: 'Suites numériques',              desc: 'Suites arithmétiques et géométriques — escalier, somme, convergence.' },
+      'loi-normale':            { title: 'Loi normale',                    desc: 'Courbe de Gauss — μ, σ et calcul de probabilités sur intervalles.' },
+      'chute-libre':            { title: 'Chute libre',                    desc: 'Tir parabolique animé — graphes y(t), v(t), a(t) synchronisés.' },
+      'pendule':                { title: 'Pendule simple',                 desc: 'T = 2π√(L/g) — animation et graphe θ(t), comparaison 2 pendules.' },
+      'refraction':             { title: 'Réfraction',                     desc: 'Loi de Snell-Descartes — réflexion totale et angle critique.' },
+      'regression-lineaire':    { title: 'Régression linéaire',            desc: 'Cliquez pour ajouter des points — droite des moindres carrés en direct.' },
+      'mouvement-circulaire':   { title: 'Mouvement circulaire',           desc: 'Vecteur vitesse tangent et accélération centripète.' },
+      'effet-doppler':          { title: 'Effet Doppler',                  desc: 'Source sonore mobile, visualisation de la compression des ondes.' },
+      'optique-lentilles':      { title: 'Lentilles Minces',               desc: 'Lentilles minces : tracé interactif des rayons et de l\'image.' },
+      'orbite-gravitation':     { title: 'Orbites & Gravitation',          desc: 'Simulation des lois de Kepler : orbites elliptiques et hyperboliques.' },
+      'energie-mecanique':      { title: 'Énergie Mécanique',              desc: 'Conservation de l\'énergie (Em = Ep + Ec) d\'un wagonnet.' },
+      'ph-titrage':             { title: 'Titrage pH-métrique',            desc: 'Courbe pH = f(V), simulation interactive de bécher et burette.' },
+      'decroissance-radioactive':{ title: 'Décroissance Radioactive',      desc: 'Simulation probabiliste de la désintégration et tracé de demi-vie.' }
+    }
+  },
+  en: {
+    siteTitle:    'Math & Physics Lab',
+    siteSubtitle: 'From 5th grade to Senior year',
+    widgetsLabel: 'interactive widgets',
+    searchPlaceholder: 'Search…',
+    noResults: 'No widget matches your search.',
+    modalHint: 'Esc to close',
+    btnOpen:   'Open',
+    filters: {
+      subject: { all: 'All subjects', maths: 'Math', physique: 'Physics', chimie: 'Chemistry' },
+      level:   { all: 'All levels', cm2: '5th–6th grade', college: 'Middle school', lycee: 'High school' }
+    },
+    badges: {
+      'CM2–6e': '5th–6th grade', 'Collège': 'Middle school', 'Lycée': 'High school', 'Collège/Lycée': 'Middle/High',
+      'Maths': 'Math', 'Physique': 'Physics', 'Chimie': 'Chemistry'
+    },
+    cards: {
+      'fractions':              { title: 'Fractions',                       desc: '+, −, ×, ÷ — colored rectangles and step-by-step calculation.' },
+      'proportionnalite':       { title: 'Proportionality',                 desc: 'Proportionality table, line through the origin.' },
+      'pythagore':              { title: 'Pythagorean Theorem',             desc: 'a² + b² = c² — visualize squares on each side of the triangle.' },
+      'transformations':        { title: 'Geometric Transformations',       desc: 'Translation, rotation, axial symmetry, dilation — interactive.' },
+      'loi-ohm':                { title: "Ohm's Law",                       desc: 'U = RI — interactive circuit with variable-brightness bulb.' },
+      'etats-matiere':          { title: 'States of Matter',                desc: 'Particle simulation: solid, liquid, gas vs. temperature (°C).' },
+      'polygones':              { title: 'Perimeter and Area of Polygons',  desc: 'Drag vertices to see values update in real time.' },
+      'aire-triangle':          { title: 'Area of a Triangle',              desc: 'Visual proof: A = (b × h) / 2 by rectangle folding.' },
+      'somme-angles-triangle':  { title: 'Sum of Angles',                   desc: 'Animated proof: the 3 angles of a triangle sum to 180°.' },
+      'pi-perimetre-cercle':    { title: 'Perimeter and π',                 desc: 'Interactive circle unrolling to understand C = π × d.' },
+      'aire-cercle':            { title: 'Area of a Circle',                desc: 'Sector slicing to prove A = π × r² (Archimedes).' },
+      'thales':                 { title: "Thales' Theorem",                 desc: 'Secants and parallels: conservation of geometric ratios.' },
+      'lumiere-ombres':         { title: 'Light and Shadows',               desc: 'Movable light source, object, and projected shadow zone.' },
+      'phases-lune':            { title: 'Moon Phases',                     desc: 'Earth-Moon system animation and observer\'s view.' },
+      'equilibre-chimique':     { title: 'Balancing Chemical Equations',    desc: 'Adjust stoichiometric coefficients to balance the equation.' },
+      'atome-bohr':             { title: 'Bohr Atomic Model',               desc: 'Planetary atom model (Z = 1 to 20) with electron shells K, L, M, N.' },
+      'identites-remarquables': { title: 'Notable Identities',              desc: '(a+b)², (a−b)², (a+b)(a−b) — interactive geometric proof.' },
+      'fonctions-affines':      { title: 'Linear Functions',                desc: 'f(x) = ax + b — explore slope and y-intercept.' },
+      'second-degre':           { title: 'Quadratic Functions',             desc: 'f(x) = ax²+bx+c — discriminant, vertex, real roots.' },
+      'trigo-cercle':           { title: 'Unit Circle',                     desc: 'sin θ, cos θ, tan θ — animated projections on the unit circle.' },
+      'derivee':                { title: 'Derivative — Moving Tangent',     desc: 'Sliding tangent on x², x³, sin(x), |x| — derivative curve shown.' },
+      'suites':                 { title: 'Numerical Sequences',             desc: 'Arithmetic and geometric sequences — staircase, sum, convergence.' },
+      'loi-normale':            { title: 'Normal Distribution',             desc: 'Gaussian curve — μ, σ and probability calculation over intervals.' },
+      'chute-libre':            { title: 'Projectile Motion',               desc: 'Animated projectile launch — synchronized y(t), v(t), a(t) graphs.' },
+      'pendule':                { title: 'Simple Pendulum',                 desc: 'T = 2π√(L/g) — animation and θ(t) graph, compare 2 pendulums.' },
+      'refraction':             { title: 'Refraction',                      desc: "Snell's Law — total internal reflection and critical angle." },
+      'regression-lineaire':    { title: 'Linear Regression',               desc: 'Click to add points — least-squares line updated in real time.' },
+      'mouvement-circulaire':   { title: 'Circular Motion',                 desc: 'Tangent velocity vector and centripetal acceleration.' },
+      'effet-doppler':          { title: 'Doppler Effect',                  desc: 'Moving sound source, visualization of wave compression.' },
+      'optique-lentilles':      { title: 'Thin Lenses',                     desc: 'Thin lenses: interactive ray tracing and image formation.' },
+      'orbite-gravitation':     { title: 'Orbits & Gravitation',            desc: "Simulation of Kepler's laws: elliptical and hyperbolic orbits." },
+      'energie-mecanique':      { title: 'Mechanical Energy',               desc: 'Energy conservation (Em = Ep + Ec) for a cart on a track.' },
+      'ph-titrage':             { title: 'pH Titration',                    desc: 'pH = f(V) curve, interactive beaker and burette simulation.' },
+      'decroissance-radioactive':{ title: 'Radioactive Decay',              desc: 'Probabilistic decay simulation and half-life plot.' }
+    }
+  }
+};
+
+// Store original FR badge text as data attribute on first load
+document.querySelectorAll('.badge').forEach(b => { b.dataset.frText = b.textContent.trim(); });
+
+function updateWidgetCount() {
+  const visible = Array.from(cards).filter(c => !c.classList.contains('hidden')).length;
+  document.getElementById('widgetCount').textContent = visible;
+}
+
+function applyLang(lang) {
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  document.getElementById('siteTitle').textContent = t.siteTitle;
+  document.getElementById('siteSubtitle').innerHTML =
+    t.siteSubtitle + '  ·  <span id="widgetCount"></span> ' + t.widgetsLabel;
+  updateWidgetCount();
+  searchInput.placeholder = t.searchPlaceholder;
+  noResults.textContent = t.noResults;
+  document.querySelector('.modal-hint').textContent = t.modalHint;
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    const ft = btn.dataset.filter, fv = btn.dataset.value;
+    if (t.filters[ft] && t.filters[ft][fv]) btn.textContent = t.filters[ft][fv];
+  });
+
+  cards.forEach(card => {
+    const slug = card.querySelector('.btn-open').dataset.url.replace('widgets/', '').replace('.html', '');
+    const ct = t.cards[slug];
+    if (ct) {
+      card.querySelector('h2').textContent = ct.title;
+      card.querySelector('.card-desc').textContent = ct.desc;
+      card.querySelector('.btn-open').textContent = t.btnOpen;
+    }
+    card.querySelectorAll('.badge').forEach(badge => {
+      const fr = badge.dataset.frText;
+      if (fr && t.badges[fr]) badge.textContent = t.badges[fr];
+    });
+  });
+}
 
 function applyFilters() {
   const q = searchInput.value.toLowerCase().trim();
@@ -654,6 +806,8 @@ function applyFilters() {
     if (show) visible++;
   });
   noResults.style.display = visible === 0 ? 'block' : 'none';
+  const countEl = document.getElementById('widgetCount');
+  if (countEl) countEl.textContent = visible;
 }
 
 document.querySelectorAll('.filter-btn').forEach(btn => {
@@ -673,10 +827,21 @@ searchInput.addEventListener('input', applyFilters);
 document.querySelectorAll('.btn-open').forEach(btn => {
   btn.addEventListener('click', () => {
     modalTitle.textContent = btn.dataset.title;
-    iframe.src = btn.dataset.url;
+    iframe.src = btn.dataset.url + '?lang=' + currentLang;
     overlay.classList.add('open');
     modalClose.focus();
   });
+});
+
+document.getElementById('langToggle').addEventListener('click', () => {
+  currentLang = currentLang === 'fr' ? 'en' : 'fr';
+  document.getElementById('langToggle').textContent = currentLang === 'fr' ? 'EN' : 'FR';
+  applyLang(currentLang);
+  applyFilters();
+  // Reload open widget in new language
+  if (overlay.classList.contains('open') && iframe.src !== 'about:blank') {
+    iframe.src = iframe.src.replace(/\?lang=\w+/, '') + '?lang=' + currentLang;
+  }
 });
 
 function closeModal() {
@@ -689,6 +854,10 @@ overlay.addEventListener('click', e => { if (e.target === overlay) closeModal();
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && overlay.classList.contains('open')) closeModal();
 });
+
+// Init
+applyLang('fr');
+applyFilters();
 </script>
 </body>
 </html>

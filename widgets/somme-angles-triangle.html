@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" id="htmlRoot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -40,7 +40,7 @@
       border-radius:8px;font-family:var(--sans);font-size:.88rem;cursor:pointer;
       transition:opacity .15s;width:100%;font-weight:bold;line-height:1.3}
     .btn-anim:hover{opacity:.85}
-  
+
     .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
       padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
     .formula-box .katex-display{margin:.3em 0}
@@ -50,11 +50,11 @@
 </head>
 <body>
 <div class="widget">
-  <h1>Somme des angles d'un triangle</h1>
+  <h1 id="h1Title">Somme des angles d'un triangle</h1>
   <div class="layout">
     <div class="canvas-col">
       <canvas id="c" role="img" aria-label="Triangle interactif — déplacez les sommets A, B et C"></canvas>
-      <p class="hint">Déplacez les sommets A, B et C</p>
+      <p class="hint" id="hintText">Déplacez les sommets A, B et C</p>
     </div>
     <div class="side-panel">
       <div class="info">
@@ -82,6 +82,37 @@
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+
+const T = {
+  fr: {
+    title: 'Somme des angles — Labo Maths & Physique',
+    h1: "Somme des angles d'un triangle",
+    hint: 'Déplacez les sommets A, B et C',
+    canvasAria: 'Triangle interactif — déplacez les sommets A, B et C',
+    btnDemonstrate: '▶ Démontrer<br>(aligner les angles)',
+    btnReset: '◀ Remettre<br>en place',
+    btnRunning: '⏸ En cours…',
+  },
+  en: {
+    title: 'Sum of Angles — Maths & Physics Lab',
+    h1: 'Sum of angles of a triangle',
+    hint: 'Drag vertices A, B and C',
+    canvasAria: 'Interactive triangle — drag vertices A, B and C',
+    btnDemonstrate: '▶ Demonstrate<br>(align the angles)',
+    btnReset: '◀ Reset',
+    btnRunning: '⏸ Running…',
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = t.title;
+document.getElementById('h1Title').textContent = t.h1;
+document.getElementById('hintText').textContent = t.hint;
+document.getElementById('c').setAttribute('aria-label', t.canvasAria);
+document.getElementById('btnAnim').innerHTML = t.btnDemonstrate;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -208,15 +239,15 @@ function draw() {
 function animate() {
   if (animDir === 0) return;
   animProg += animDir * 0.016;
-  if (animProg >= 1) { animProg = 1; animDir = 0; document.getElementById('btnAnim').innerHTML='◀ Remettre<br>en place'; }
-  if (animProg <= 0) { animProg = 0; animDir = 0; document.getElementById('btnAnim').innerHTML='▶ Démontrer<br>(aligner les angles)'; }
+  if (animProg >= 1) { animProg = 1; animDir = 0; document.getElementById('btnAnim').innerHTML = t.btnReset; }
+  if (animProg <= 0) { animProg = 0; animDir = 0; document.getElementById('btnAnim').innerHTML = t.btnDemonstrate; }
   draw();
   if (animDir !== 0) rafId = requestAnimationFrame(animate);
 }
 
 document.getElementById('btnAnim').addEventListener('click', function() {
   animDir = animProg > 0.5 ? -1 : 1;
-  this.innerHTML = '⏸ En cours…';
+  this.innerHTML = t.btnRunning;
   cancelAnimationFrame(rafId); rafId = requestAnimationFrame(animate);
 });
 

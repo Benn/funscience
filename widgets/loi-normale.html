@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" id="htmlRoot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -77,6 +77,40 @@
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: 'Loi normale N(μ, σ²)',
+    canvasAria: 'Courbe de Gauss avec zone colorée sous la courbe',
+    ariaMu: 'Moyenne mu',
+    ariaSigma: 'Écart-type sigma',
+    ariaA: 'Borne inférieure a',
+    ariaB: 'Borne supérieure b',
+    empirical: 'Règle empirique',
+    docTitle: 'Loi normale — Labo Maths & Physique',
+  },
+  en: {
+    title: 'Normal Distribution N(μ, σ²)',
+    canvasAria: 'Gaussian curve with colored area under the curve',
+    ariaMu: 'Mean mu',
+    ariaSigma: 'Standard deviation sigma',
+    ariaA: 'Lower bound a',
+    ariaB: 'Upper bound b',
+    empirical: 'Empirical rule',
+    docTitle: 'Normal Distribution — Maths & Physics Lab',
+  }
+};
+const t = T[lang] || T.fr;
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.canvasAria);
+document.getElementById('sMu').setAttribute('aria-label', t.ariaMu);
+document.getElementById('sSigma').setAttribute('aria-label', t.ariaSigma);
+document.getElementById('iA').setAttribute('aria-label', t.ariaA);
+document.getElementById('iB').setAttribute('aria-label', t.ariaB);
+document.querySelector('.proba-section h3').textContent = t.empirical;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 let W, H, mu = 0, sigma = 1;

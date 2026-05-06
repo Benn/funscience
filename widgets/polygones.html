@@ -57,6 +57,39 @@
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: 'Périmètre et aire des polygones',
+    ariaCanvas: 'Polygone interactif',
+    btnTri: 'Triangle',
+    btnQuad: 'Quadrilatère',
+    btnPent: 'Pentagone',
+    lblPerim: 'Périmètre',
+    lblAire: 'Aire',
+  },
+  en: {
+    title: 'Perimeter and area of polygons',
+    ariaCanvas: 'Interactive polygon',
+    btnTri: 'Triangle',
+    btnQuad: 'Quadrilateral',
+    btnPent: 'Pentagon',
+    lblPerim: 'Perimeter',
+    lblAire: 'Area',
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = t.title + ' — Labo Maths & Physique';
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.ariaCanvas);
+document.getElementById('btn3').textContent = t.btnTri;
+document.getElementById('btn4').textContent = t.btnQuad;
+document.getElementById('btn5').textContent = t.btnPent;
+document.querySelectorAll('.info-item .lbl')[0].textContent = t.lblPerim;
+document.querySelectorAll('.info-item .lbl')[1].textContent = t.lblAire;
+
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();

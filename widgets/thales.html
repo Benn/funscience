@@ -25,7 +25,7 @@
     .v{font-family:var(--mono);font-size:1rem;font-weight:bold}
     .formula{grid-column: span 3; text-align: center; margin-top: 10px; font-size: 1.2rem; font-weight: bold; font-family: var(--mono);}
     .ratio-val{display:inline-block; padding: 4px 10px; background:var(--border); border-radius:4px; margin-left: 6px; color:var(--text);}
-  
+
     .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
       padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
     .formula-box .katex-display{margin:.3em 0}
@@ -35,39 +35,72 @@
 </head>
 <body>
 <div class="widget">
-  <h1>Théorème de Thalès</h1>
-  <p class="hint">Déplacez les droites parallèles (pointillés) et ajustez les sécantes.</p>
+  <h1 id="h1Title">Théorème de Thalès</h1>
+  <p class="hint" id="hintText">Déplacez les droites parallèles (pointillés) et ajustez les sécantes.</p>
   <div class="canvas-wrap">
     <canvas id="c" role="img" aria-label="Droites sécantes et parallèles interactives démontrant le théorème de Thalès"></canvas>
   </div>
   <div class="info">
     <div class="info-item" style="color:var(--turquoise)">
-      <div class="lbl">Côté gauche</div>
+      <div class="lbl" id="lblLeft">Côté gauche</div>
       <div class="v">AB = <span id="vAB"></span></div>
       <div class="v">AM = <span id="vAM"></span></div>
       <div class="v" style="margin-top:4px;">AB / AM = <span id="r1"></span></div>
     </div>
     <div class="info-item" style="color:var(--blue)">
-      <div class="lbl">Côté droit</div>
+      <div class="lbl" id="lblRight">Côté droit</div>
       <div class="v">AC = <span id="vAC"></span></div>
       <div class="v">AN = <span id="vAN"></span></div>
       <div class="v" style="margin-top:4px;">AC / AN = <span id="r2"></span></div>
     </div>
     <div class="info-item" style="color:var(--green)">
-      <div class="lbl">Parallèles</div>
+      <div class="lbl" id="lblParallels">Parallèles</div>
       <div class="v">BC = <span id="vBC"></span></div>
       <div class="v">MN = <span id="vMN"></span></div>
       <div class="v" style="margin-top:4px;">BC / MN = <span id="r3"></span></div>
     </div>
     <div class="formula">
-      <span style="color:var(--turquoise)">AB / AM</span> = 
-      <span style="color:var(--blue)">AC / AN</span> = 
-      <span style="color:var(--green)">BC / MN</span> = 
+      <span style="color:var(--turquoise)">AB / AM</span> =
+      <span style="color:var(--blue)">AC / AN</span> =
+      <span style="color:var(--green)">BC / MN</span> =
       <span class="ratio-val" id="rAll"></span>
     </div>
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+
+const T = {
+  fr: {
+    title: 'Théorème de Thalès — Labo Maths & Physique',
+    h1: 'Théorème de Thalès',
+    hint: 'Déplacez les droites parallèles (pointillés) et ajustez les sécantes.',
+    canvasAria: 'Droites sécantes et parallèles interactives démontrant le théorème de Thalès',
+    lblLeft: 'Côté gauche',
+    lblRight: 'Côté droit',
+    lblParallels: 'Parallèles',
+  },
+  en: {
+    title: 'Thales\' Theorem — Maths & Physics Lab',
+    h1: 'Thales\' Theorem',
+    hint: 'Drag the parallel lines (dashes) and adjust the secants.',
+    canvasAria: 'Interactive secant and parallel lines demonstrating Thales\' theorem',
+    lblLeft: 'Left side',
+    lblRight: 'Right side',
+    lblParallels: 'Parallels',
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = t.title;
+document.getElementById('h1Title').textContent = t.h1;
+document.getElementById('hintText').textContent = t.hint;
+document.getElementById('c').setAttribute('aria-label', t.canvasAria);
+document.getElementById('lblLeft').textContent = t.lblLeft;
+document.getElementById('lblRight').textContent = t.lblRight;
+document.getElementById('lblParallels').textContent = t.lblParallels;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -77,10 +110,10 @@ let W, H;
 const A = {x: 375, y: 80};
 
 // Controls
-let leftAng = Math.PI * 0.7; // Angle of d1 (going down-left)
-let rightAng = Math.PI * 0.25; // Angle of d2 (going down-right)
-let yBC = 180; // Y coordinate of parallel line 1
-let yMN = 320; // Y coordinate of parallel line 2
+let leftAng = Math.PI * 0.7;
+let rightAng = Math.PI * 0.25;
+let yBC = 180;
+let yMN = 320;
 
 // Handles for dragging
 let hLeft, hRight, hBC, hMN;
@@ -100,27 +133,22 @@ function dist(p1, p2) {
 }
 
 function intersectHorizLine(ang, yTarget) {
-  // Line: x(t) = A.x + t * cos(ang), y(t) = A.y + t * sin(ang)
-  // y(t) = yTarget => t = (yTarget - A.y) / sin(ang)
   const t = (yTarget - A.y) / Math.sin(ang);
   return {x: A.x + t * Math.cos(ang), y: yTarget};
 }
 
 function draw() {
   ctx.clearRect(0,0,W,H);
-  
+
   // Calculate points
   const B = intersectHorizLine(leftAng, yBC);
   const M = intersectHorizLine(leftAng, yMN);
   const C = intersectHorizLine(rightAng, yBC);
   const N = intersectHorizLine(rightAng, yMN);
 
-  // Define handles for dragging
-  // Ray handles (at bottom of screen)
   hLeft = intersectHorizLine(leftAng, H - 20);
   hRight = intersectHorizLine(rightAng, H - 20);
-  
-  // Parallel line handles
+
   hBC = {x: W - 40, y: yBC};
   hMN = {x: 40, y: yMN};
 
@@ -148,10 +176,10 @@ function draw() {
   // Draw segments
   ctx.strokeStyle = css('--turquoise'); ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
-  
+
   ctx.strokeStyle = css('--blue'); ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(C.x, C.y); ctx.stroke();
-  
+
   ctx.strokeStyle = css('--green'); ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.stroke();
 
@@ -164,7 +192,7 @@ function draw() {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(label, pt.x + offX, pt.y + offY);
   };
-  
+
   drawPt(A, css('--text'), 'A', 0, -20);
   drawPt(B, css('--turquoise'), 'B', -20, -15);
   drawPt(C, css('--blue'), 'C', 20, -15);
@@ -178,27 +206,24 @@ function draw() {
     ctx.lineWidth = 2;
     ctx.beginPath();
     if (isVert) {
-      ctx.rect(pt.x - 10, pt.y - 15, 20, 30); // Vertical dragger for parallel lines
+      ctx.rect(pt.x - 10, pt.y - 15, 20, 30);
     } else {
-      ctx.arc(pt.x, pt.y, 10, 0, Math.PI*2); // Circle for secant angle
+      ctx.arc(pt.x, pt.y, 10, 0, Math.PI*2);
     }
     ctx.fill(); ctx.stroke();
-    // Inner lines for grip
     if (isVert) {
       ctx.beginPath(); ctx.moveTo(pt.x-4, pt.y-5); ctx.lineTo(pt.x+4, pt.y-5); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(pt.x-4, pt.y); ctx.lineTo(pt.x+4, pt.y); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(pt.x-4, pt.y+5); ctx.lineTo(pt.x+4, pt.y+5); ctx.stroke();
     }
   };
-  
+
   drawHandle(hBC, true);
   drawHandle(hMN, true);
   drawHandle(hLeft, false);
   drawHandle(hRight, false);
 
-  // Update logic and DOM
-  // Use abstract units instead of raw pixels (e.g., 100px = 1 unit)
-  const U = 50; 
+  const U = 50;
   const val = d => (d/U).toFixed(2);
   const rval = r => r.toFixed(3);
 
@@ -217,7 +242,7 @@ function draw() {
   document.getElementById('r1').textContent = rval(r1);
   document.getElementById('r2').textContent = rval(r2);
   document.getElementById('r3').textContent = rval(r3);
-  document.getElementById('rAll').textContent = rval((r1+r2+r3)/3); // Average to avoid tiny floating point diffs visually
+  document.getElementById('rAll').textContent = rval((r1+r2+r3)/3);
 }
 
 // Dragging logic
@@ -233,19 +258,18 @@ function getPointerPos(e) {
 
 function startDrag(e) {
   const pos = getPointerPos(e);
-  // Check handles
   if (Math.abs(pos.x - hBC.x) < 25 && Math.abs(pos.y - hBC.y) < 25) dragging = 'BC';
   else if (Math.abs(pos.x - hMN.x) < 25 && Math.abs(pos.y - hMN.y) < 25) dragging = 'MN';
   else if (dist(pos, hLeft) < 20) dragging = 'Left';
   else if (dist(pos, hRight) < 20) dragging = 'Right';
-  
+
   if (dragging) e.preventDefault();
 }
 
 function doDrag(e) {
   if (!dragging) return;
   const pos = getPointerPos(e);
-  
+
   if (dragging === 'BC') {
     yBC = Math.max(A.y + 30, Math.min(H - 40, pos.y));
   } else if (dragging === 'MN') {

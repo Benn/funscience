@@ -5,6 +5,46 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Effet Doppler : visualisez la compression des ondes pour une source mobile.">
   <title>Effet Doppler — Labo Maths & Physique</title>
+  <script>
+    const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+    const T = {
+      fr: {
+        docTitle: 'Effet Doppler — Labo Maths & Physique',
+        title: 'Effet Doppler & Mur du son',
+        ariaCanvas: 'Ondes circulaires émises par une source en mouvement',
+        lblV: 'Vitesse source v<sub>s</sub> =',
+        btnPause: '⏸ Pause',
+        btnAnimate: '▶ Animer',
+        btnReset: '↺ Relancer',
+        lblMach: 'Mach M = v<sub>s</sub>/c',
+        lblFreq: 'f\' / f (devant)',
+        lblEffect: 'Effet observé',
+        effectNone: 'Aucun (source fixe)',
+        effectComp: 'Compression devant / dilatation derrière',
+        effectSonic: 'Mur du son (bang sonique)',
+        effectMach: (deg) => `Cône de Mach (θ = ${deg}°)`,
+        pedagogy: '<b>Principe :</b> la source "rattrape" les ondes qu\'elle vient d\'émettre vers l\'avant → les fronts d\'onde se <b>compriment devant</b> (fréquence plus haute, son aigu) et s\'écartent derrière (son grave).<br><b>Mur du son (M = 1) :</b> la source se déplace exactement à la vitesse du son — toutes les ondes s\'accumulent au même point, formant un choc de surpression (bang sonique).<br><b>Cône de Mach (M &gt; 1) :</b> la source dépasse le son. Les ondes s\'enroulent dans un cône de demi-angle θ tel que sin θ = c/v<sub>s</sub> = 1/M.',
+      },
+      en: {
+        docTitle: 'Doppler Effect — Maths & Physics Lab',
+        title: 'Doppler Effect & Sound Barrier',
+        ariaCanvas: 'Circular waves emitted by a moving source',
+        lblV: 'Source velocity v<sub>s</sub> =',
+        btnPause: '⏸ Pause',
+        btnAnimate: '▶ Animate',
+        btnReset: '↺ Restart',
+        lblMach: 'Mach M = v<sub>s</sub>/c',
+        lblFreq: 'f\' / f (front)',
+        lblEffect: 'Observed effect',
+        effectNone: 'None (stationary source)',
+        effectComp: 'Compression ahead / expansion behind',
+        effectSonic: 'Sound barrier (sonic boom)',
+        effectMach: (deg) => `Mach cone (θ = ${deg}°)`,
+        pedagogy: '<b>Principle:</b> the source "catches up" with the waves it just emitted forward → wavefronts <b>compress ahead</b> (higher frequency, high-pitched sound) and spread behind (low-pitched).<br><b>Sound barrier (M = 1):</b> the source moves exactly at the speed of sound — all waves accumulate at the same point, forming a pressure shock (sonic boom).<br><b>Mach cone (M &gt; 1):</b> the source exceeds the speed of sound. Waves wrap into a cone of half-angle θ where sin θ = c/v<sub>s</sub> = 1/M.',
+      }
+    };
+    const t = T[lang] || T.fr;
+  </script>
   <style>
     :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
       --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
@@ -78,6 +118,19 @@
   </div>
 </div>
 <script>
+// Apply translations
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.ariaCanvas);
+document.querySelector('label[for="sV"]').innerHTML = t.lblV;
+document.getElementById('btnPlay').textContent = t.btnPause;
+document.getElementById('btnReset').textContent = t.btnReset;
+document.querySelector('#iMach').previousElementSibling.innerHTML = t.lblMach;
+document.querySelector('#iFreq').previousElementSibling.textContent = t.lblFreq;
+document.querySelector('#iEffect').previousElementSibling.textContent = t.lblEffect;
+document.querySelector('.pedagogy').innerHTML = t.pedagogy;
+
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -102,16 +155,16 @@ function updateInfo() {
   const freqEl = document.getElementById('iFreq');
   const eff = document.getElementById('iEffect');
   if (vsMach === 0) {
-    eff.textContent = "Aucun (source fixe)"; eff.style.color = css('--text');
+    eff.textContent = t.effectNone; eff.style.color = css('--text');
     freqEl.textContent = '1.00×';
   } else if (vsMach < 1) {
-    eff.textContent = "Compression devant / dilatation derrière"; eff.style.color = css('--blue');
+    eff.textContent = t.effectComp; eff.style.color = css('--blue');
     freqEl.textContent = (1 / (1 - vsMach)).toFixed(2) + '×';
   } else if (vsMach === 1) {
-    eff.textContent = "Mur du son (bang sonique)"; eff.style.color = css('--coral');
+    eff.textContent = t.effectSonic; eff.style.color = css('--coral');
     freqEl.textContent = '∞';
   } else {
-    eff.textContent = `Cône de Mach (θ = ${(Math.asin(1/vsMach)*180/Math.PI).toFixed(0)}°)`; eff.style.color = css('--violet');
+    eff.textContent = t.effectMach((Math.asin(1/vsMach)*180/Math.PI).toFixed(0)); eff.style.color = css('--violet');
     freqEl.textContent = '∞';
   }
 }
@@ -166,7 +219,7 @@ function animate(t) {
 
 document.getElementById('btnPlay').addEventListener('click', function() {
   running = !running;
-  this.textContent = running ? '⏸ Pause' : '▶ Animer';
+  this.textContent = running ? t.btnPause : t.btnAnimate;
   if (running) lastT = performance.now();
 });
 

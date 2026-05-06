@@ -5,6 +5,46 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Simulation interactive des lois de Kepler et de l'orbite gravitationnelle.">
   <title>Orbites et Gravitation — Labo Maths & Physique</title>
+  <script>
+    const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+    const T = {
+      fr: {
+        docTitle: 'Orbites et Gravitation — Labo Maths & Physique',
+        title: 'Orbites & Gravitation Universelle',
+        ariaCanvas: 'Un satellite orbite autour d\'un astre central',
+        lblV: 'Vitesse initiale (V₀) =',
+        lblVc: 'V circulaire √(GM/r)',
+        lblVlib: 'V libération √(2GM/r)',
+        lblE: 'Énergie E = ½v²−GM/r',
+        lblType: 'Type d\'orbite',
+        typeCircular: 'Circulaire',
+        typeElliptic: 'Elliptique',
+        typeHyperbolic: 'Hyperbolique (fuite)',
+        btnLaunch: '▶ Lancer / Réinitialiser',
+        btnStop: '⏹ Arrêter et Réinitialiser',
+        btnResume: '▶ Lancer',
+        pedagogy: '<b>Vitesse circulaire V<sub>c</sub> = √(GM/r) :</b> à cette vitesse exacte, la gravitation fournit exactement la force centripète — l\'orbite est un <b>cercle parfait</b>.<br><b>Vitesse de libération V<sub>lib</sub> = √2 · V<sub>c</sub> :</b> énergie mécanique nulle — le satellite s\'échappe à l\'infini (orbite parabolique).<br><b>Énergie E &lt; 0 :</b> orbite fermée (ellipse). <b>E = 0 :</b> parabole. <b>E &gt; 0 :</b> hyperbole (le satellite s\'éloigne définitivement).',
+      },
+      en: {
+        docTitle: 'Orbits & Gravitation — Maths & Physics Lab',
+        title: 'Orbits & Universal Gravitation',
+        ariaCanvas: 'A satellite orbiting a central body',
+        lblV: 'Initial velocity (V₀) =',
+        lblVc: 'Circular V √(GM/r)',
+        lblVlib: 'Escape V √(2GM/r)',
+        lblE: 'Energy E = ½v²−GM/r',
+        lblType: 'Orbit type',
+        typeCircular: 'Circular',
+        typeElliptic: 'Elliptical',
+        typeHyperbolic: 'Hyperbolic (escape)',
+        btnLaunch: '▶ Launch / Reset',
+        btnStop: '⏹ Stop and Reset',
+        btnResume: '▶ Launch',
+        pedagogy: '<b>Circular velocity V<sub>c</sub> = √(GM/r):</b> at this exact speed, gravity provides exactly the centripetal force — the orbit is a <b>perfect circle</b>.<br><b>Escape velocity V<sub>lib</sub> = √2 · V<sub>c</sub>:</b> zero mechanical energy — the satellite escapes to infinity (parabolic orbit).<br><b>Energy E &lt; 0:</b> closed orbit (ellipse). <b>E = 0:</b> parabola. <b>E &gt; 0:</b> hyperbola (satellite escapes permanently).',
+      }
+    };
+    const t = T[lang] || T.fr;
+  </script>
   <style>
     :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;--turquoise:#14B8A6;
       --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
@@ -82,6 +122,19 @@
   </div>
 </div>
 <script>
+// Apply translations
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.ariaCanvas);
+document.querySelector('label[for="sV"]').textContent = t.lblV;
+document.querySelector('#iVc').previousElementSibling.textContent = t.lblVc;
+document.querySelector('#iVlib').previousElementSibling.textContent = t.lblVlib;
+document.querySelector('#iE').previousElementSibling.textContent = t.lblE;
+document.querySelector('#iType').previousElementSibling.textContent = t.lblType;
+document.getElementById('btnAnim').textContent = t.btnLaunch;
+document.querySelector('.pedagogy').innerHTML = t.pedagogy;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -118,13 +171,13 @@ function updateInfo() {
 
   const typeEl = document.getElementById('iType');
   if (Math.abs(V0 - Vc) < 0.05) {
-    typeEl.textContent = 'Circulaire';
+    typeEl.textContent = t.typeCircular;
     typeEl.style.color = css('--green');
   } else if (E < 0) {
-    typeEl.textContent = 'Elliptique';
+    typeEl.textContent = t.typeElliptic;
     typeEl.style.color = css('--turquoise');
   } else {
-    typeEl.textContent = 'Hyperbolique (fuite)';
+    typeEl.textContent = t.typeHyperbolic;
     typeEl.style.color = css('--blue');
   }
 }
@@ -259,11 +312,11 @@ document.getElementById('btnAnim').addEventListener('click', function() {
     running = false;
     cancelAnimationFrame(rafId);
     resetSim();
-    this.textContent = '▶ Lancer';
+    this.textContent = t.btnResume;
   } else {
     resetSim();
     running = true;
-    this.textContent = '⏹ Arrêter et Réinitialiser';
+    this.textContent = t.btnStop;
     loop();
   }
 });

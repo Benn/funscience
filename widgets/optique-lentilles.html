@@ -5,6 +5,48 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Lentilles minces convergentes et divergentes. Tracé des rayons et image.">
   <title>Lentilles Minces — Labo Maths & Physique</title>
+  <script>
+    const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+    const T = {
+      fr: {
+        docTitle: 'Lentilles Minces — Labo Maths & Physique',
+        title: 'Lentilles Minces (Optique Géométrique)',
+        hint: 'Déplacez l\'objet (A) et réglez la distance focale (f\').',
+        ariaCanvas: 'Tracé interactif des rayons à travers une lentille mince',
+        lblF: 'Focale (f\') =',
+        lblXA: 'Position objet (OA) =',
+        lblYB: 'Hauteur objet (AB) =',
+        lblOA: 'Image (OA\')',
+        lblAB: 'Taille (A\'B\')',
+        lblG: 'Grandissement (γ)',
+        lblType: 'Type d\'image',
+        typeInfinity: 'À l\'infini',
+        typeReal: 'Réelle',
+        typeVirtual: 'Virtuelle',
+        dirUpright: 'droite',
+        dirInverted: 'inversée',
+      },
+      en: {
+        docTitle: 'Thin Lenses — Maths & Physics Lab',
+        title: 'Thin Lenses (Geometric Optics)',
+        hint: 'Drag the object (A) and adjust the focal length (f\').',
+        ariaCanvas: 'Interactive ray tracing through a thin lens',
+        lblF: 'Focal length (f\') =',
+        lblXA: 'Object position (OA) =',
+        lblYB: 'Object height (AB) =',
+        lblOA: 'Image (OA\')',
+        lblAB: 'Size (A\'B\')',
+        lblG: 'Magnification (γ)',
+        lblType: 'Image type',
+        typeInfinity: 'At infinity',
+        typeReal: 'Real',
+        typeVirtual: 'Virtual',
+        dirUpright: 'upright',
+        dirInverted: 'inverted',
+      }
+    };
+    const t = T[lang] || T.fr;
+  </script>
   <style>
     :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;--turquoise:#14B8A6;
       --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
@@ -81,6 +123,20 @@
   </div>
 </div>
 <script>
+// Apply translations
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.querySelector('.hint').textContent = t.hint;
+document.getElementById('c').setAttribute('aria-label', t.ariaCanvas);
+document.querySelector('label[for="sF"]').textContent = t.lblF;
+document.querySelector('label[for="sXA"]').textContent = t.lblXA;
+document.querySelector('label[for="sYB"]').textContent = t.lblYB;
+document.querySelector('#iOA').previousElementSibling.textContent = t.lblOA;
+document.querySelector('#iAB').previousElementSibling.textContent = t.lblAB;
+document.querySelector('#iG').previousElementSibling.textContent = t.lblG;
+document.querySelector('#iType').previousElementSibling.textContent = t.lblType;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -105,14 +161,14 @@ function updateInfo(xAp, yBp, gamma, isInfinity) {
     document.getElementById('iOA').textContent = '∞';
     document.getElementById('iAB').textContent = '∞';
     document.getElementById('iG').textContent = '∞';
-    document.getElementById('iType').textContent = 'À l\'infini';
+    document.getElementById('iType').textContent = t.typeInfinity;
   } else {
     document.getElementById('iOA').textContent = xAp.toFixed(1);
     document.getElementById('iAB').textContent = yBp.toFixed(1);
     document.getElementById('iG').textContent = gamma.toFixed(2);
     
-    let type = xAp > 0 ? 'Réelle' : 'Virtuelle';
-    let dir = gamma > 0 ? 'droite' : 'inversée';
+    let type = xAp > 0 ? t.typeReal : t.typeVirtual;
+    let dir = gamma > 0 ? t.dirUpright : t.dirInverted;
     document.getElementById('iType').textContent = `${type}, ${dir}`;
   }
 }

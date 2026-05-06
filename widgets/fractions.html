@@ -149,6 +149,82 @@
   <div class="steps" id="steps"></div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: 'Fractions',
+    subtitle: 'Choisissez une opération, réglez les fractions et suivez le calcul',
+    opAdd: '+ Addition',
+    opSub: '− Soustraction',
+    opMul: '× Multiplication',
+    opDiv: '÷ Division',
+    numerateur: 'numérateur',
+    denominateur: 'dénominateur',
+    ariaNumA: 'Numérateur A',
+    ariaDenA: 'Dénominateur A',
+    ariaNumB: 'Numérateur B',
+    ariaDenB: 'Dénominateur B',
+    ariaVizA: 'Visualisation fraction A',
+    ariaVizB: 'Visualisation fraction B',
+    ariaVizR: 'Visualisation résultat',
+    stepSameDen: 'Mettre au même dénominateur (PPCM = ',
+    stepAddNum: 'Additionner les numérateurs :',
+    stepMulNum: 'Multiplier les numérateurs :',
+    stepMulDen: 'Multiplier les dénominateurs :',
+    stepInvert: 'Inverser la 2e fraction :',
+    stepMultiply: 'Multiplier :',
+    stepSimplify: 'Simplifier par ',
+    labelResult: 'Résultat :',
+  },
+  en: {
+    title: 'Fractions',
+    subtitle: 'Choose an operation, adjust the fractions and follow the calculation',
+    opAdd: '+ Addition',
+    opSub: '− Subtraction',
+    opMul: '× Multiplication',
+    opDiv: '÷ Division',
+    numerateur: 'numerator',
+    denominateur: 'denominator',
+    ariaNumA: 'Numerator A',
+    ariaDenA: 'Denominator A',
+    ariaNumB: 'Numerator B',
+    ariaDenB: 'Denominator B',
+    ariaVizA: 'Fraction A visualization',
+    ariaVizB: 'Fraction B visualization',
+    ariaVizR: 'Result visualization',
+    stepSameDen: 'Common denominator (LCM = ',
+    stepAddNum: 'Add the numerators:',
+    stepMulNum: 'Multiply the numerators:',
+    stepMulDen: 'Multiply the denominators:',
+    stepInvert: 'Invert the 2nd fraction:',
+    stepMultiply: 'Multiply:',
+    stepSimplify: 'Simplify by ',
+    labelResult: 'Result:',
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = t.title + ' — Labo Maths & Physique';
+document.querySelector('h1').textContent = t.title;
+document.querySelector('.subtitle').textContent = t.subtitle;
+const opBtns = document.querySelectorAll('.op-btn');
+opBtns[0].textContent = t.opAdd;
+opBtns[1].textContent = t.opSub;
+opBtns[2].textContent = t.opMul;
+opBtns[3].textContent = t.opDiv;
+document.querySelectorAll('.slider-role')[0].textContent = t.numerateur;
+document.querySelectorAll('.slider-role')[1].textContent = t.denominateur;
+document.querySelectorAll('.slider-role')[2].textContent = t.numerateur;
+document.querySelectorAll('.slider-role')[3].textContent = t.denominateur;
+document.getElementById('sA').setAttribute('aria-label', t.ariaNumA);
+document.getElementById('sB').setAttribute('aria-label', t.ariaDenA);
+document.getElementById('sC').setAttribute('aria-label', t.ariaNumB);
+document.getElementById('sD').setAttribute('aria-label', t.ariaDenB);
+document.getElementById('cA').setAttribute('aria-label', t.ariaVizA);
+document.getElementById('cB').setAttribute('aria-label', t.ariaVizB);
+document.getElementById('cR').setAttribute('aria-label', t.ariaVizR);
+
 let a=2, b=3, c=1, d=4, op='add';
 const ops = {add:'+', sub:'−', mul:'×', div:'÷'};
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -233,26 +309,26 @@ function buildSteps(rn, rd) {
     const a2 = a*(ppcm/b), c2 = c*(ppcm/d);
     const sign = op==='add' ? '+' : '−';
     const rn2 = op==='add' ? a2+c2 : a2-c2;
-    html += `<div class="step"><span class="step-label">1.</span> Mettre au même dénominateur (PPCM = <b>${ppcm}</b>) :</div>`;
+    html += `<div class="step"><span class="step-label">1.</span> ${t.stepSameDen}<b>${ppcm}</b>) :</div>`;
     html += `<div class="step" style="padding-left:16px">${fr(a,b)} = ${fr(a2,ppcm)} &nbsp; et &nbsp; ${fr(c,d)} = ${fr(c2,ppcm)}</div>`;
-    html += `<div class="step"><span class="step-label">2.</span> Additionner les numérateurs :</div>`;
+    html += `<div class="step"><span class="step-label">2.</span> ${t.stepAddNum}</div>`;
     html += `<div class="step" style="padding-left:16px">${fr(a2,ppcm)} ${sign} ${fr(c2,ppcm)} = ${fr(rn2,ppcm)}</div>`;
   } else if(op==='mul') {
-    html += `<div class="step"><span class="step-label">1.</span> Multiplier les numérateurs : <span class="highlight">${a} × ${c} = <b>${a*c}</b></span></div>`;
-    html += `<div class="step"><span class="step-label">2.</span> Multiplier les dénominateurs : <span class="highlight">${b} × ${d} = <b>${b*d}</b></span></div>`;
+    html += `<div class="step"><span class="step-label">1.</span> ${t.stepMulNum} <span class="highlight">${a} × ${c} = <b>${a*c}</b></span></div>`;
+    html += `<div class="step"><span class="step-label">2.</span> ${t.stepMulDen} <span class="highlight">${b} × ${d} = <b>${b*d}</b></span></div>`;
     html += `<div class="step" style="padding-left:16px">${fr(a,b)} × ${fr(c,d)} = ${fr(rn,rd)}</div>`;
   } else {
-    html += `<div class="step"><span class="step-label">1.</span> Inverser la 2e fraction : ${fr(c,d)} → ${fr(d,c)}</div>`;
-    html += `<div class="step"><span class="step-label">2.</span> Multiplier : ${fr(a,b)} × ${fr(d,c)} = ${fr(rn,rd)}</div>`;
+    html += `<div class="step"><span class="step-label">1.</span> ${t.stepInvert} ${fr(c,d)} → ${fr(d,c)}</div>`;
+    html += `<div class="step"><span class="step-label">2.</span> ${t.stepMultiply} ${fr(a,b)} × ${fr(d,c)} = ${fr(rn,rd)}</div>`;
   }
 
   if(sn!==rn || sd!==rd) {
     const g = gcd(Math.abs(rn), rd);
-    html += `<div class="step"><span class="step-label">3.</span> Simplifier par <b>${g}</b> : ${fr(rn,rd)} = ${fr(sn,sd)}</div>`;
+    html += `<div class="step"><span class="step-label">3.</span> ${t.stepSimplify}<b>${g}</b> : ${fr(rn,rd)} = ${fr(sn,sd)}</div>`;
   }
 
   const decimal = sd === 0 ? '∞' : (sn/sd).toFixed(3).replace(/\.?0+$/, '');
-  html += `<div class="step-result"><span class="step-label">Résultat :</span> ${fr(sn,sd)} ≈ <b>${decimal}</b></div>`;
+  html += `<div class="step-result"><span class="step-label">${t.labelResult}</span> ${fr(sn,sd)} ≈ <b>${decimal}</b></div>`;
   document.getElementById('steps').innerHTML = html;
 }
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" id="htmlRoot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -82,9 +82,83 @@
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: 'Chute libre — tir parabolique',
+    lblH: 'Hauteur h₀ (m) =',
+    lblV: 'Vitesse v₀ (m/s) =',
+    lblA: 'Angle θ (°) =',
+    ariaH: 'Hauteur initiale',
+    ariaV: 'Vitesse initiale',
+    ariaA: 'Angle de tir',
+    btnPlay: '▶ Lancer',
+    btnPause: '⏸ Pause',
+    btnReset: '↺ Réinitialiser',
+    ariaMain: 'Trajectoire du projectile',
+    ariaY: 'Graphe y(t)',
+    ariaV2: 'Graphe v(t)',
+    ariaAcc: 'Graphe a(t)',
+    labelY: 'y(t) — hauteur',
+    labelV: 'v(t) — vitesse verticale',
+    labelA: 'a(t) — accélération',
+    lblTvol: 'Temps de vol',
+    lblPortee: 'Portée',
+    lblHmax: 'Hauteur max',
+    docTitle: 'Chute libre — Labo Maths & Physique',
+  },
+  en: {
+    title: 'Projectile Motion — free fall',
+    lblH: 'Initial height h₀ (m) =',
+    lblV: 'Initial velocity v₀ (m/s) =',
+    lblA: 'Launch angle θ (°) =',
+    ariaH: 'Initial height',
+    ariaV: 'Initial velocity',
+    ariaA: 'Launch angle',
+    btnPlay: '▶ Launch',
+    btnPause: '⏸ Pause',
+    btnReset: '↺ Reset',
+    ariaMain: 'Projectile trajectory',
+    ariaY: 'Graph y(t)',
+    ariaV2: 'Graph v(t)',
+    ariaAcc: 'Graph a(t)',
+    labelY: 'y(t) — height',
+    labelV: 'v(t) — vertical velocity',
+    labelA: 'a(t) — acceleration',
+    lblTvol: 'Flight time',
+    lblPortee: 'Range',
+    lblHmax: 'Max height',
+    docTitle: 'Projectile Motion — Maths & Physics Lab',
+  }
+};
+const t = T[lang] || T.fr;
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.querySelector('label[for="sH"]').textContent = t.lblH;
+document.querySelector('label[for="sV"]').textContent = t.lblV;
+document.querySelector('label[for="sA"]').textContent = t.lblA;
+document.getElementById('sH').setAttribute('aria-label', t.ariaH);
+document.getElementById('sV').setAttribute('aria-label', t.ariaV);
+document.getElementById('sA').setAttribute('aria-label', t.ariaA);
+document.getElementById('btnPlay').textContent = t.btnPlay;
+document.getElementById('btnReset').textContent = t.btnReset;
+document.getElementById('cMain').setAttribute('aria-label', t.ariaMain);
+document.getElementById('cY').setAttribute('aria-label', t.ariaY);
+document.getElementById('cV').setAttribute('aria-label', t.ariaV2);
+document.getElementById('cA').setAttribute('aria-label', t.ariaAcc);
+const graphLabels = document.querySelectorAll('.graph-label');
+graphLabels[0].textContent = t.labelY;
+graphLabels[1].textContent = t.labelV;
+graphLabels[2].textContent = t.labelA;
+const infoLbls = document.querySelectorAll('.info-item .lbl');
+infoLbls[0].textContent = t.lblTvol;
+infoLbls[1].textContent = t.lblPortee;
+infoLbls[2].textContent = t.lblHmax;
+
 const g = 9.81;
 let h0=20, v0=10, theta=45*Math.PI/180;
-let t=0, running=false, rafId;
+let tSim=0, running=false, rafId;
 const trail = [];
 
 const cMain=document.getElementById('cMain');
@@ -180,7 +254,7 @@ function drawGraph(ctx2, W2, H2, fn, color, label, tMax, yRange) {
   }
   ctx2.stroke();
   // Current time marker
-  const tcur=Math.min(t,tMax);
+  const tcur=Math.min(tSim,tMax);
   ctx2.fillStyle=color;
   ctx2.beginPath();ctx2.arc(toX(tcur),toY(fn(tcur)),4,0,Math.PI*2);ctx2.fill();
 }
@@ -196,14 +270,14 @@ function drawAll() {
   const ctxV=cV.getContext('2d');
   const ctxA=cA.getContext('2d');
 
-  drawMain(ctx1,W1,H1,t);
+  drawMain(ctx1,W1,H1,tSim);
   const maxY2=Math.max(h0,(h0+(v0*Math.sin(theta))**2/(2*g)))+5;
   drawGraph(ctxY,W2,H2,t2=>posAt(t2).y,css('--green'),'y(t)',Tf,[0,maxY2]);
   const vyMax=Math.max(v0*Math.sin(theta),g*Tf);
   drawGraph(ctxV,W3,H3,velYAt,css('--coral'),'v(t)',Tf,[-g*Tf-1,v0*Math.sin(theta)+1]);
   drawGraph(ctxA,W4,H4,()=>-g,css('--amber'),'a(t)',Tf,[-g-2, 2]);
 
-  const pos=posAt(Math.min(t,Tf));
+  const pos=posAt(Math.min(tSim,Tf));
   updateInfo(Tf,pos);
 }
 
@@ -216,12 +290,12 @@ function updateInfo(Tf,pos) {
 
 function step() {
   const Tf=flightTime();
-  if(t<Tf){
-    t+=0.03; trail.push(posAt(Math.min(t,Tf)));
+  if(tSim<Tf){
+    tSim+=0.03; trail.push(posAt(Math.min(tSim,Tf)));
     drawAll(); rafId=requestAnimationFrame(step);
   } else {
     running=false;
-    document.getElementById('btnPlay').textContent='▶ Lancer';
+    document.getElementById('btnPlay').textContent=t.btnPlay;
   }
 }
 
@@ -231,18 +305,18 @@ function initSizes() {
 }
 
 document.getElementById('btnPlay').addEventListener('click',function(){
-  if(running){running=false;cancelAnimationFrame(rafId);this.textContent='▶ Lancer';}
-  else{running=true;this.textContent='⏸ Pause';rafId=requestAnimationFrame(step);}
+  if(running){running=false;cancelAnimationFrame(rafId);this.textContent=t.btnPlay;}
+  else{running=true;this.textContent=t.btnPause;rafId=requestAnimationFrame(step);}
 });
 document.getElementById('btnReset').addEventListener('click',function(){
   running=false;cancelAnimationFrame(rafId);
-  t=0; trail.length=0;
-  document.getElementById('btnPlay').textContent='▶ Lancer';
+  tSim=0; trail.length=0;
+  document.getElementById('btnPlay').textContent=t.btnPlay;
   drawAll();
 });
-document.getElementById('sH').addEventListener('input',function(){h0=+this.value;document.getElementById('vH').textContent=h0+' m';t=0;trail.length=0;drawAll();});
-document.getElementById('sV').addEventListener('input',function(){v0=+this.value;document.getElementById('vV').textContent=v0+' m/s';t=0;trail.length=0;drawAll();});
-document.getElementById('sA').addEventListener('input',function(){theta=+this.value*Math.PI/180;document.getElementById('vA').textContent=this.value+'°';t=0;trail.length=0;drawAll();});
+document.getElementById('sH').addEventListener('input',function(){h0=+this.value;document.getElementById('vH').textContent=h0+' m';tSim=0;trail.length=0;drawAll();});
+document.getElementById('sV').addEventListener('input',function(){v0=+this.value;document.getElementById('vV').textContent=v0+' m/s';tSim=0;trail.length=0;drawAll();});
+document.getElementById('sA').addEventListener('input',function(){theta=+this.value*Math.PI/180;document.getElementById('vA').textContent=this.value+'°';tSim=0;trail.length=0;drawAll();});
 window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',drawAll);
 window.addEventListener('resize',()=>{initSizes();drawAll();});
 initSizes(); drawAll();

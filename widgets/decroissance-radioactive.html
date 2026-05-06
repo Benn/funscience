@@ -5,6 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Simulation probabiliste de la décroissance radioactive et de la demi-vie.">
   <title>Décroissance Radioactive — Labo Maths & Physique</title>
+  <script>
+    const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+    const T = {
+      fr: {
+        docTitle: 'Décroissance Radioactive — Labo Maths & Physique',
+        title: 'Décroissance Radioactive & Demi-vie',
+        ariaCanvas: 'Simulation de noyaux se désintégrant et traçage de la courbe exponentielle.',
+        lblT: 'Demi-vie (T½) =',
+        lblTime: 'Temps (t)',
+        lblN: 'Noyaux instables (mesurés)',
+        lblTh: 'Théorique N₀·e^(−λt)',
+        lblD: 'Noyaux stables (désintégrés)',
+        btnStart: '▶ Démarrer la désintégration',
+        btnPause: '⏸ Pause',
+        btnResume: '▶ Reprendre',
+        btnRestart: '🔄 Recommencer',
+        graphTime: 'Temps (s)',
+        pedagogy: '<b>Radioactivité :</b> chaque noyau instable a, à chaque instant, une <b>probabilité λ·dt</b> de se désintégrer — indépendamment de son âge. Cette propriété individuelle et aléatoire donne, pour une grande population, une décroissance <b>exponentielle</b> prévisible.<br><b>Demi-vie T½ = ln 2 / λ :</b> temps au bout duquel la moitié des noyaux s\'est désintégrée en moyenne. Réduire T½ augmente λ et accélère le processus.<br><b>À observer :</b> la courbe mesurée (trait plein) suit la théorique (pointillés) mais fluctue aléatoirement — c\'est la nature <b>stochastique</b> de la radioactivité, visible pour de petits échantillons.',
+      },
+      en: {
+        docTitle: 'Radioactive Decay — Maths & Physics Lab',
+        title: 'Radioactive Decay & Half-life',
+        ariaCanvas: 'Simulation of decaying nuclei and exponential curve plotting.',
+        lblT: 'Half-life (T½) =',
+        lblTime: 'Time (t)',
+        lblN: 'Unstable nuclei (measured)',
+        lblTh: 'Theoretical N₀·e^(−λt)',
+        lblD: 'Stable nuclei (decayed)',
+        btnStart: '▶ Start decay',
+        btnPause: '⏸ Pause',
+        btnResume: '▶ Resume',
+        btnRestart: '🔄 Restart',
+        graphTime: 'Time (s)',
+        pedagogy: '<b>Radioactivity:</b> each unstable nucleus has, at every instant, a <b>probability λ·dt</b> of decaying — independently of its age. This individual, random property produces, for a large population, a predictable <b>exponential</b> decay.<br><b>Half-life T½ = ln 2 / λ:</b> time after which half the nuclei have decayed on average. Reducing T½ increases λ and accelerates the process.<br><b>To observe:</b> the measured curve (solid line) follows the theoretical (dashed) but fluctuates randomly — this is the <b>stochastic</b> nature of radioactivity, visible for small samples.',
+      }
+    };
+    const t = T[lang] || T.fr;
+  </script>
   <style>
     :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;--turquoise:#14B8A6;
       --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
@@ -83,6 +121,19 @@
   </div>
 </div>
 <script>
+// Apply translations
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.ariaCanvas);
+document.querySelector('label[for="sT"]').textContent = t.lblT;
+document.querySelector('#iT').previousElementSibling.textContent = t.lblTime;
+document.querySelector('#iN').previousElementSibling.textContent = t.lblN;
+document.querySelector('#iTh').previousElementSibling.textContent = t.lblTh;
+document.querySelector('#iD').previousElementSibling.textContent = t.lblD;
+document.getElementById('btnAnim').textContent = t.btnStart;
+document.querySelector('.pedagogy').innerHTML = t.pedagogy;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -184,7 +235,7 @@ function draw() {
   ctx.fillText("0", gx0 - 8, gy0);
   
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  ctx.fillText("Temps (s)", gx0 + gW/2, gy0 + 20);
+  ctx.fillText(t.graphTime, gx0 + gW/2, gy0 + 20);
   
   // Theoretical max time to display (e.g., 4 half-lives)
   const maxTime = halfLife * 4;
@@ -256,7 +307,7 @@ function loop(timestamp) {
   // Stop after 4 half-lives or all decayed
   if (time > halfLife * 4 || currentN === 0) {
     running = false;
-    document.getElementById('btnAnim').textContent = '🔄 Recommencer';
+    document.getElementById('btnAnim').textContent = t.btnRestart;
   } else {
     rafId = requestAnimationFrame(loop);
   }
@@ -266,14 +317,14 @@ document.getElementById('btnAnim').addEventListener('click', function() {
   if (running) {
     running = false;
     cancelAnimationFrame(rafId);
-    this.textContent = '▶ Reprendre';
+    this.textContent = t.btnResume;
   } else {
     if (time >= halfLife * 4 || atoms.filter(a => !a).length === 0) {
       initAtoms();
     }
     running = true;
     lastTime = 0;
-    this.textContent = '⏸ Pause';
+    this.textContent = t.btnPause;
     requestAnimationFrame(loop);
   }
 });

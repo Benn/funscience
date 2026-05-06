@@ -80,6 +80,45 @@
   <button class="btn-anim" id="btnAnim">▶ Déplacer les pièces</button>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: 'Démonstration du puzzle de Perigal',
+    ariaCanvas: 'Les pièces des carrés a² et b² glissent pour former le carré c²',
+    labelA: 'Cathète a =',
+    labelB: 'Cathète b =',
+    lblAire: 'Aire',
+    descPuzzle: 'Le carré <b>b²</b> est découpé en 4 morceaux. Ces 4 morceaux et le carré <b>a²</b> entier se glissent exactement pour former le carré <b>c²</b> !',
+    btnMove: '▶ Déplacer les pièces',
+    btnReplace: '◀ Remettre en place',
+    btnPause: '⏸ En cours…',
+  },
+  en: {
+    title: 'Perigal\'s Puzzle Demonstration',
+    ariaCanvas: 'The pieces of squares a² and b² slide to form square c²',
+    labelA: 'Leg a =',
+    labelB: 'Leg b =',
+    lblAire: 'Area',
+    descPuzzle: 'Square <b>b²</b> is cut into 4 pieces. These 4 pieces and the entire square <b>a²</b> slide exactly to form square <b>c²</b>!',
+    btnMove: '▶ Move the pieces',
+    btnReplace: '◀ Put back',
+    btnPause: '⏸ In progress…',
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = 'Pythagore — Labo Maths & Physique';
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.ariaCanvas);
+document.querySelector('label[for="sA"]').textContent = t.labelA;
+document.querySelector('label[for="sB"]').textContent = t.labelB;
+document.querySelectorAll('.info-item .lbl')[0].innerHTML = t.lblAire + ' a²';
+document.querySelectorAll('.info-item .lbl')[1].innerHTML = t.lblAire + ' b²';
+document.querySelectorAll('.info-item .lbl')[2].innerHTML = t.lblAire + ' c²';
+document.querySelector('.info > div:nth-child(5)').innerHTML = t.descPuzzle;
+document.getElementById('btnAnim').textContent = t.btnMove;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -220,15 +259,15 @@ function draw() {
 function animate() {
   if (animDir === 0) return;
   animProg += animDir * 0.015;
-  if (animProg >= 1) { animProg = 1; animDir = 0; document.getElementById('btnAnim').textContent='◀ Remettre en place'; }
-  if (animProg <= 0) { animProg = 0; animDir = 0; document.getElementById('btnAnim').textContent='▶ Déplacer les pièces'; }
+  if (animProg >= 1) { animProg = 1; animDir = 0; document.getElementById('btnAnim').textContent=t.btnReplace; }
+  if (animProg <= 0) { animProg = 0; animDir = 0; document.getElementById('btnAnim').textContent=t.btnMove; }
   draw();
   if (animDir !== 0) rafId = requestAnimationFrame(animate);
 }
 
 document.getElementById('btnAnim').addEventListener('click', function() {
   animDir = animProg > 0.5 ? -1 : 1;
-  this.textContent = '⏸ En cours…';
+  this.textContent = t.btnPause;
   cancelAnimationFrame(rafId); rafId = requestAnimationFrame(animate);
 });
 document.getElementById('sA').addEventListener('input', function() {

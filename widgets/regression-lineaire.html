@@ -5,6 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Régression linéaire interactive — cliquez pour ajouter des points, droite des moindres carrés en temps réel.">
   <title>Régression linéaire — Labo Maths &amp; Physique</title>
+  <script>
+    const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+    const T = {
+      fr: {
+        docTitle: 'Régression linéaire — Labo Maths & Physique',
+        title: 'Régression linéaire',
+        hint: 'Cliquez sur le graphe pour ajouter un point. Clic droit ou double-clic pour supprimer.',
+        ariaCanvas: 'Nuage de points avec droite de régression des moindres carrés',
+        btnResiduals: 'Afficher résidus',
+        btnCI: 'Intervalle de confiance',
+        btnClear: 'Effacer tout',
+        lblEq: 'Équation',
+        lblR: 'Corrélation r',
+        lblR2: 'Coefficient r²',
+        lblN: 'Points N',
+        canvasEmpty: 'Cliquez pour ajouter des points',
+      },
+      en: {
+        docTitle: 'Linear Regression — Maths & Physics Lab',
+        title: 'Linear Regression',
+        hint: 'Click on the graph to add a point. Right-click or double-click to remove.',
+        ariaCanvas: 'Scatter plot with least-squares regression line',
+        btnResiduals: 'Show residuals',
+        btnCI: 'Confidence interval',
+        btnClear: 'Clear all',
+        lblEq: 'Equation',
+        lblR: 'Correlation r',
+        lblR2: 'Coefficient r²',
+        lblN: 'Points N',
+        canvasEmpty: 'Click to add points',
+      }
+    };
+    const t = T[lang] || T.fr;
+  </script>
   <style>
     :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
       --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
@@ -64,6 +98,20 @@
   </div>
 </div>
 <script>
+// Apply translations
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.querySelector('.hint').textContent = t.hint;
+document.getElementById('c').setAttribute('aria-label', t.ariaCanvas);
+document.getElementById('btnResiduals').textContent = t.btnResiduals;
+document.getElementById('btnCI').textContent = t.btnCI;
+document.getElementById('btnClear').textContent = t.btnClear;
+document.querySelector('#iEq').previousElementSibling.textContent = t.lblEq;
+document.querySelector('#iR').previousElementSibling.textContent = t.lblR;
+document.querySelector('#iR2').previousElementSibling.textContent = t.lblR2;
+document.querySelector('#iN').previousElementSibling.textContent = t.lblN;
+
 const canvas=document.getElementById('c');
 const ctx=canvas.getContext('2d');
 let W,H,points=[],showResiduals=false,showCI=false;
@@ -171,7 +219,7 @@ function draw(){
   if(!points.length){
     ctx.fillStyle=css('--muted');ctx.font=`${Math.max(13,W*.03)}px ${css('--sans')}`;
     ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText('Cliquez pour ajouter des points',W/2,H/2);
+    ctx.fillText(t.canvasEmpty,W/2,H/2);
     updateInfo(null);return;
   }
   drawGrid();

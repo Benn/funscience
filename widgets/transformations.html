@@ -64,6 +64,84 @@
   <div class="controls" id="ctrlZone"></div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: 'Transformations géométriques',
+    ariaCanvas: 'Figure originale en vert et son image par la transformation en violet',
+    btnTri: 'Triangle',
+    btnSq: 'Carré',
+    btnTranslation: 'Translation',
+    btnRotation: 'Rotation',
+    btnSymetrie: 'Symétrie axiale',
+    btnHomothetie: 'Homothétie',
+    legendOrig: 'Figure originale',
+    legendImage: 'Image',
+    ctrlTranslation: [
+      { label: 'Vecteur x →' },
+      { label: 'Vecteur y ↑' }
+    ],
+    ctrlRotation: [
+      { label: 'Angle (°)' },
+      { label: 'Centre cx' },
+      { label: 'Centre cy' }
+    ],
+    ctrlSymetrie: [
+      { label: 'Angle axe (°)' }
+    ],
+    ctrlHomothetie: [
+      { label: 'Rapport k' },
+      { label: 'Centre hx' },
+      { label: 'Centre hy' }
+    ],
+  },
+  en: {
+    title: 'Geometric Transformations',
+    ariaCanvas: 'Original figure in green and its image under the transformation in purple',
+    btnTri: 'Triangle',
+    btnSq: 'Square',
+    btnTranslation: 'Translation',
+    btnRotation: 'Rotation',
+    btnSymetrie: 'Axial symmetry',
+    btnHomothetie: 'Dilation',
+    legendOrig: 'Original figure',
+    legendImage: 'Image',
+    ctrlTranslation: [
+      { label: 'Vector x →' },
+      { label: 'Vector y ↑' }
+    ],
+    ctrlRotation: [
+      { label: 'Angle (°)' },
+      { label: 'Center cx' },
+      { label: 'Center cy' }
+    ],
+    ctrlSymetrie: [
+      { label: 'Axis angle (°)' }
+    ],
+    ctrlHomothetie: [
+      { label: 'Ratio k' },
+      { label: 'Center hx' },
+      { label: 'Center hy' }
+    ],
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = t.title + ' — Labo Maths & Physique';
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.ariaCanvas);
+document.getElementById('sTri').textContent = t.btnTri;
+document.getElementById('sSq').textContent = t.btnSq;
+const typeBtns = document.querySelectorAll('.type-btn');
+typeBtns[0].textContent = t.btnTranslation;
+typeBtns[1].textContent = t.btnRotation;
+typeBtns[2].textContent = t.btnSymetrie;
+typeBtns[3].textContent = t.btnHomothetie;
+const legEls = document.querySelectorAll('.leg');
+legEls[0].childNodes[1].textContent = t.legendOrig;
+legEls[1].childNodes[1].textContent = t.legendImage;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const RANGE  = 7;
@@ -171,21 +249,21 @@ function draw() {
 
 const controlDefs = {
   translation: [
-    { id:'tx', label:'Vecteur x →', min:-5, max:5, step:.1, key:'tx', val:2 },
-    { id:'ty', label:'Vecteur y ↑', min:-5, max:5, step:.1, key:'ty', val:1 }
+    { id:'tx', label: t.ctrlTranslation[0].label, min:-5, max:5, step:.1, key:'tx', val:2 },
+    { id:'ty', label: t.ctrlTranslation[1].label, min:-5, max:5, step:.1, key:'ty', val:1 }
   ],
   rotation: [
-    { id:'angle', label:'Angle (°)',  min:-180, max:180, step:1, key:'angle', val:45 },
-    { id:'cx', label:'Centre cx',    min:-4,   max:4,   step:.1, key:'cx',    val:0  },
-    { id:'cy', label:'Centre cy',    min:-4,   max:4,   step:.1, key:'cy',    val:0  }
+    { id:'angle', label: t.ctrlRotation[0].label, min:-180, max:180, step:1, key:'angle', val:45 },
+    { id:'cx',    label: t.ctrlRotation[1].label, min:-4,   max:4,   step:.1, key:'cx',   val:0  },
+    { id:'cy',    label: t.ctrlRotation[2].label, min:-4,   max:4,   step:.1, key:'cy',   val:0  }
   ],
   symetrie: [
-    { id:'axisAngle', label:'Angle axe (°)', min:0, max:180, step:1, key:'axisAngle', val:0 }
+    { id:'axisAngle', label: t.ctrlSymetrie[0].label, min:0, max:180, step:1, key:'axisAngle', val:0 }
   ],
   homothetie: [
-    { id:'k',  label:'Rapport k', min:-3, max:3, step:.05, key:'k',  val:2 },
-    { id:'hx', label:'Centre hx', min:-4, max:4, step:.1,  key:'hx', val:0 },
-    { id:'hy', label:'Centre hy', min:-4, max:4, step:.1,  key:'hy', val:0 }
+    { id:'k',  label: t.ctrlHomothetie[0].label, min:-3, max:3, step:.05, key:'k',  val:2 },
+    { id:'hx', label: t.ctrlHomothetie[1].label, min:-4, max:4, step:.1,  key:'hx', val:0 },
+    { id:'hy', label: t.ctrlHomothetie[2].label, min:-4, max:4, step:.1,  key:'hy', val:0 }
   ]
 };
 

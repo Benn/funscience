@@ -5,6 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Mouvement circulaire uniforme : vecteur vitesse et accélération.">
   <title>Mouvement Circulaire — Labo Maths & Physique</title>
+  <script>
+    const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+    const T = {
+      fr: {
+        docTitle: 'Mouvement Circulaire — Labo Maths & Physique',
+        title: 'Mouvement circulaire uniforme',
+        ariaCanvas: 'Objet en rotation avec ses vecteurs',
+        lblR: 'Rayon R (m) =',
+        lblW: 'Vitesse angulaire ω (rad/s) =',
+        btnPause: '⏸ Pause',
+        btnAnimate: '▶ Animer',
+        lblV: 'Vitesse v = R·ω (tangente)',
+        lblA: 'Accél. centripète a = R·ω²',
+        pedagogy: '<b>Vitesse constante, direction variable :</b> dans un MCU, la norme de la vitesse ne change pas, mais sa <b>direction tourne</b> constamment. Or tout changement de vitesse (même de direction) constitue une accélération.<br><b>Accélération centripète :</b> elle est toujours <b>dirigée vers le centre</b> (le vecteur violet pointe vers O). Elle ne modifie pas la rapidité mais courbe la trajectoire.<br><b>Force centripète F<sub>c</sub> = mv²/r :</b> c\'est la force qui fournit cette accélération (tension d\'un fil, gravitation, force normale selon le contexte).',
+      },
+      en: {
+        docTitle: 'Circular Motion — Maths & Physics Lab',
+        title: 'Uniform Circular Motion',
+        ariaCanvas: 'Rotating object with its vectors',
+        lblR: 'Radius R (m) =',
+        lblW: 'Angular velocity ω (rad/s) =',
+        btnPause: '⏸ Pause',
+        btnAnimate: '▶ Animate',
+        lblV: 'Velocity v = R·ω (tangential)',
+        lblA: 'Centripetal accel. a = R·ω²',
+        pedagogy: '<b>Constant speed, changing direction:</b> in UCM, the magnitude of velocity does not change, but its <b>direction rotates</b> constantly. Any change in velocity (even direction) constitutes acceleration.<br><b>Centripetal acceleration:</b> it is always <b>directed toward the center</b> (the violet vector points to O). It does not change speed but curves the trajectory.<br><b>Centripetal force F<sub>c</sub> = mv²/r:</b> this is the force providing the acceleration (string tension, gravity, normal force depending on context).',
+      }
+    };
+    const t = T[lang] || T.fr;
+  </script>
   <style>
     :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
       --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
@@ -75,6 +105,18 @@
   </div>
 </div>
 <script>
+// Apply translations
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.ariaCanvas);
+document.querySelector('label[for="sR"]').textContent = t.lblR;
+document.querySelector('label[for="sW"]').textContent = t.lblW;
+document.getElementById('btnPlay').textContent = t.btnPause;
+document.querySelector('.info-item:first-child .lbl').textContent = t.lblV;
+document.querySelector('.info-item:last-child .lbl').textContent = t.lblA;
+document.querySelector('.pedagogy').innerHTML = t.pedagogy;
+
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -166,7 +208,7 @@ function animate(t) {
 
 document.getElementById('btnPlay').addEventListener('click', function() {
   running = !running;
-  this.textContent = running ? '⏸ Pause' : '▶ Animer';
+  this.textContent = running ? t.btnPause : t.btnAnimate;
   if (running) lastT = performance.now();
 });
 

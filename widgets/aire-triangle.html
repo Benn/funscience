@@ -73,6 +73,53 @@
   <button class="btn-anim" id="btnAnim">▶ Replier les coins (Démontrer)</button>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: "Aire d'un Triangle",
+    ariaCanvas: "Un triangle s'inscrit dans un rectangle. Les coins se replient pour prouver que le triangle fait la moitié du rectangle.",
+    labelBase: 'Base (b) =',
+    labelHauteur: 'Hauteur (h) =',
+    labelSommet: 'Sommet (x) =',
+    infoRect: 'Aire du Rectangle = Base × Hauteur = ',
+    infoTri: 'Aire du Triangle = (Base × Hauteur) / 2 = ',
+    infoHalf: 'Le triangle occupe exactement la <b>moitié</b> du rectangle qui l\'entoure.',
+    btnFold: '▶ Replier les coins (Démontrer)',
+    btnUnfold: '◀ Déplier',
+    btnPause: '⏸ En cours…',
+    canvasBase: 'Base (b)',
+    canvasHauteur: 'Hauteur (h)',
+  },
+  en: {
+    title: 'Area of a Triangle',
+    ariaCanvas: 'A triangle inscribed in a rectangle. The corners fold in to prove the triangle is half the rectangle.',
+    labelBase: 'Base (b) =',
+    labelHauteur: 'Height (h) =',
+    labelSommet: 'Vertex (x) =',
+    infoRect: 'Rectangle Area = Base × Height = ',
+    infoTri: 'Triangle Area = (Base × Height) / 2 = ',
+    infoHalf: 'The triangle occupies exactly <b>half</b> the surrounding rectangle.',
+    btnFold: '▶ Fold the corners (Demonstrate)',
+    btnUnfold: '◀ Unfold',
+    btnPause: '⏸ In progress…',
+    canvasBase: 'Base (b)',
+    canvasHauteur: 'Height (h)',
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = t.title + ' — Labo Maths & Physique';
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.ariaCanvas);
+document.querySelector('label[for="sB"]').textContent = t.labelBase;
+document.querySelector('label[for="sH"]').textContent = t.labelHauteur;
+document.querySelector('label[for="sX"]').textContent = t.labelSommet;
+document.querySelectorAll('.info-line')[0].innerHTML = t.infoRect + '<span id="rArea">24.00</span>';
+document.querySelectorAll('.info-line')[1].innerHTML = t.infoTri + '<span id="tArea">12.00</span>';
+document.querySelector('.info > div:last-child').innerHTML = t.infoHalf;
+document.getElementById('btnAnim').textContent = t.btnFold;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -202,10 +249,10 @@ function draw() {
   ctx.fillStyle = css('--text');
   ctx.font = `bold ${Math.max(12, W*0.035)}px ${css('--sans')}`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  ctx.fillText("Base (b)", (A[0]+B[0])/2, A[1] + 8);
-  
+  ctx.fillText(t.canvasBase, (A[0]+B[0])/2, A[1] + 8);
+
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText("Hauteur (h)", C[0] + 6, (C[1]+A[1])/2);
+  ctx.fillText(t.canvasHauteur, C[0] + 6, (C[1]+A[1])/2);
 
   updateInfo();
 }
@@ -213,15 +260,15 @@ function draw() {
 function animate() {
   if (animDir === 0) return;
   animProg += animDir * 0.015;
-  if (animProg >= 1) { animProg = 1; animDir = 0; document.getElementById('btnAnim').textContent='◀ Déplier'; }
-  if (animProg <= 0) { animProg = 0; animDir = 0; document.getElementById('btnAnim').textContent='▶ Replier les coins (Démontrer)'; }
+  if (animProg >= 1) { animProg = 1; animDir = 0; document.getElementById('btnAnim').textContent=t.btnUnfold; }
+  if (animProg <= 0) { animProg = 0; animDir = 0; document.getElementById('btnAnim').textContent=t.btnFold; }
   draw();
   if (animDir !== 0) rafId = requestAnimationFrame(animate);
 }
 
 document.getElementById('btnAnim').addEventListener('click', function() {
   animDir = animProg > 0.5 ? -1 : 1;
-  this.textContent = '⏸ En cours…';
+  this.textContent = t.btnPause;
   cancelAnimationFrame(rafId); rafId = requestAnimationFrame(animate);
 });
 document.getElementById('sB').addEventListener('input', function() {

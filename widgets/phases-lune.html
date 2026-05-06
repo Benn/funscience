@@ -26,46 +26,113 @@
     .btn-play{padding:8px 16px;background:var(--blue);color:#fff;border:none;border-radius:8px;font-family:var(--sans);font-size:.9rem;cursor:pointer}
     .info{margin-top:16px;background:var(--bg2);border-radius:8px;padding:14px;text-align:center}
     .phase-name{font-family:var(--sans);font-size:1.2rem;font-weight:bold;color:var(--text)}
-  
+
     .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
       padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
     .formula-box .katex-display{margin:.3em 0}
     .pedagogy{background:var(--bg2);border-left:4px solid var(--blue);border-radius:0 8px 8px 0;
       padding:12px 16px;margin-top:16px;font-size:.88rem;line-height:1.7;}
     .pedagogy b{color:var(--blue);}
-</style>
+  </style>
   <!-- KaTeX -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
 </head>
 <body>
 <div class="widget">
-  <h1>Phases de la Lune</h1>
+  <h1 id="h1Title">Phases de la Lune</h1>
   <div class="row-canvas">
     <div>
       <canvas id="cTop" role="img" aria-label="Vue de dessus du système Terre-Lune"></canvas>
-      <div class="c-label">Vue de dessus (Soleil à gauche)</div>
+      <div class="c-label" id="labelTop">Vue de dessus (Soleil à gauche)</div>
     </div>
     <div>
       <canvas id="cPhase" role="img" aria-label="Aspect de la Lune vue depuis la Terre"></canvas>
-      <div class="c-label">Lune vue depuis la Terre</div>
+      <div class="c-label" id="labelPhase">Lune vue depuis la Terre</div>
     </div>
   </div>
   <div class="controls">
     <button class="btn-play" id="btnPlay">▶ Animer</button>
-    <label for="sDay">Jour =</label>
+    <label for="sDay" id="lblDay">Jour =</label>
     <input type="range" id="sDay" min="0" max="29.5" step="0.1" value="0">
     <span class="val" id="vDay">0.0 j</span>
   </div>
   <div class="info">
     <div class="phase-name" id="phaseName">Nouvelle Lune</div>
   </div>
-  <div class="pedagogy">
+  <div class="pedagogy" id="pedagogy">
     <b>Pourquoi la Lune a-t-elle des phases ?</b> La Lune est toujours éclairée d'un côté par le Soleil. Ce que l'on voit depuis la Terre, c'est la portion de la face éclairée qui nous fait face — elle change au fil de l'<b>orbite lunaire</b> (29,5 jours).<br>
     <b>Nouvelle Lune (j 0) :</b> la Lune est entre la Terre et le Soleil — côté sombre vers nous, invisible.<br>
     <b>Premier Quartier (j ≈ 7) :</b> moitié éclairée visible. <b>Pleine Lune (j ≈ 15) :</b> la Terre est entre le Soleil et la Lune — face entièrement éclairée. <b>Dernier Quartier (j ≈ 22) :</b> à nouveau moitié visible, mais de l'autre côté.
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+
+const T = {
+  fr: {
+    title: 'Phases de la lune — Labo Maths & Physique',
+    h1: 'Phases de la Lune',
+    canvasTopAria: 'Vue de dessus du système Terre-Lune',
+    canvasPhaseAria: 'Aspect de la Lune vue depuis la Terre',
+    labelTop: 'Vue de dessus (Soleil à gauche)',
+    labelPhase: 'Lune vue depuis la Terre',
+    lblDay: 'Jour =',
+    dayUnit: ' j',
+    btnAnimate: '▶ Animer',
+    btnPause: '⏸ Pause',
+    phases: {
+      newMoon: 'Nouvelle Lune',
+      waxingCrescent: 'Premier Croissant',
+      firstQuarter: 'Premier Quartier',
+      waxingGibbous: 'Lune Gibbeuse Croissante',
+      fullMoon: 'Pleine Lune',
+      waningGibbous: 'Lune Gibbeuse Décroissante',
+      lastQuarter: 'Dernier Quartier',
+      waningCrescent: 'Dernier Croissant',
+    },
+    pedagogy: `<b>Pourquoi la Lune a-t-elle des phases ?</b> La Lune est toujours éclairée d'un côté par le Soleil. Ce que l'on voit depuis la Terre, c'est la portion de la face éclairée qui nous fait face — elle change au fil de l'<b>orbite lunaire</b> (29,5 jours).<br>
+    <b>Nouvelle Lune (j 0) :</b> la Lune est entre la Terre et le Soleil — côté sombre vers nous, invisible.<br>
+    <b>Premier Quartier (j ≈ 7) :</b> moitié éclairée visible. <b>Pleine Lune (j ≈ 15) :</b> la Terre est entre le Soleil et la Lune — face entièrement éclairée. <b>Dernier Quartier (j ≈ 22) :</b> à nouveau moitié visible, mais de l'autre côté.`,
+  },
+  en: {
+    title: 'Moon Phases — Maths & Physics Lab',
+    h1: 'Moon Phases',
+    canvasTopAria: 'Top view of the Earth-Moon system',
+    canvasPhaseAria: 'Appearance of the Moon seen from Earth',
+    labelTop: 'Top view (Sun on the left)',
+    labelPhase: 'Moon seen from Earth',
+    lblDay: 'Day =',
+    dayUnit: ' d',
+    btnAnimate: '▶ Animate',
+    btnPause: '⏸ Pause',
+    phases: {
+      newMoon: 'New Moon',
+      waxingCrescent: 'Waxing Crescent',
+      firstQuarter: 'First Quarter',
+      waxingGibbous: 'Waxing Gibbous',
+      fullMoon: 'Full Moon',
+      waningGibbous: 'Waning Gibbous',
+      lastQuarter: 'Last Quarter',
+      waningCrescent: 'Waning Crescent',
+    },
+    pedagogy: `<b>Why does the Moon have phases?</b> The Moon is always lit on one side by the Sun. What we see from Earth is the portion of the lit face that faces us — it changes throughout the <b>lunar orbit</b> (29.5 days).<br>
+    <b>New Moon (day 0):</b> the Moon is between Earth and the Sun — dark side toward us, invisible.<br>
+    <b>First Quarter (day ≈ 7):</b> half lit face visible. <b>Full Moon (day ≈ 15):</b> Earth is between the Sun and the Moon — fully lit face. <b>Last Quarter (day ≈ 22):</b> half face visible again, but on the other side.`,
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = t.title;
+document.getElementById('h1Title').textContent = t.h1;
+document.getElementById('cTop').setAttribute('aria-label', t.canvasTopAria);
+document.getElementById('cPhase').setAttribute('aria-label', t.canvasPhaseAria);
+document.getElementById('labelTop').textContent = t.labelTop;
+document.getElementById('labelPhase').textContent = t.labelPhase;
+document.getElementById('lblDay').textContent = t.lblDay;
+document.getElementById('btnPlay').textContent = t.btnAnimate;
+document.getElementById('pedagogy').innerHTML = t.pedagogy;
+
 const cTop = document.getElementById('cTop');
 const ctxTop = cTop.getContext('2d');
 const cPhase = document.getElementById('cPhase');
@@ -84,66 +151,57 @@ function resize() {
 }
 
 function getPhaseName(d) {
-  if (d < 1 || d >= 28.5) return "Nouvelle Lune";
-  if (d < 6.4) return "Premier Croissant";
-  if (d < 8.4) return "Premier Quartier";
-  if (d < 13.7) return "Lune Gibbeuse Croissante";
-  if (d < 15.7) return "Pleine Lune";
-  if (d < 21) return "Lune Gibbeuse Décroissante";
-  if (d < 23) return "Dernier Quartier";
-  return "Dernier Croissant";
+  const p = t.phases;
+  if (d < 1 || d >= 28.5) return p.newMoon;
+  if (d < 6.4) return p.waxingCrescent;
+  if (d < 8.4) return p.firstQuarter;
+  if (d < 13.7) return p.waxingGibbous;
+  if (d < 15.7) return p.fullMoon;
+  if (d < 21) return p.waningGibbous;
+  if (d < 23) return p.lastQuarter;
+  return p.waningCrescent;
 }
 
 function draw() {
   // --- Vue de dessus ---
   ctxTop.clearRect(0,0,W1,H1);
   const cx = W1/2, cy = H1/2, rOrbit = W1*0.35, rEarth = W1*0.08, rMoon = W1*0.04;
-  
-  // Rayons du soleil venant de gauche
+
   ctxTop.strokeStyle = css('--amber')+'55'; ctxTop.lineWidth = 2;
   for(let i=0; i<H1; i+=20) {
     ctxTop.beginPath(); ctxTop.moveTo(0, i); ctxTop.lineTo(30, i); ctxTop.stroke();
   }
 
-  // Orbite
   ctxTop.strokeStyle = css('--border'); ctxTop.lineWidth = 1; ctxTop.setLineDash([4,4]);
   ctxTop.beginPath(); ctxTop.arc(cx, cy, rOrbit, 0, Math.PI*2); ctxTop.stroke();
   ctxTop.setLineDash([]);
 
-  // Terre (Jour/Nuit)
   ctxTop.fillStyle = css('--blue'); ctxTop.beginPath(); ctxTop.arc(cx, cy, rEarth, Math.PI/2, Math.PI*1.5); ctxTop.fill();
   ctxTop.fillStyle = '#222'; ctxTop.beginPath(); ctxTop.arc(cx, cy, rEarth, -Math.PI/2, Math.PI/2); ctxTop.fill();
 
-  // Lune
-  // Nouvelle lune au jour 0 : Lune entre Terre et Soleil -> à gauche
-  const angle = Math.PI - (day / 29.5) * Math.PI * 2; 
+  const angle = Math.PI + (day / 29.5) * Math.PI * 2;
   const mx = cx + Math.cos(angle) * rOrbit;
-  const my = cy - Math.sin(angle) * rOrbit; // -sin because canvas y goes down
+  const my = cy - Math.sin(angle) * rOrbit;
 
-  // Lune face éclairée
   ctxTop.fillStyle = '#eee'; ctxTop.beginPath(); ctxTop.arc(mx, my, rMoon, Math.PI/2, Math.PI*1.5); ctxTop.fill();
   ctxTop.fillStyle = '#444'; ctxTop.beginPath(); ctxTop.arc(mx, my, rMoon, -Math.PI/2, Math.PI/2); ctxTop.fill();
 
   // --- Vue de la Terre ---
   ctxPhase.clearRect(0,0,W2,H2);
   const cx2 = W2/2, cy2 = H2/2, r2 = W2*0.4;
-  
-  // Lune sombre de base
+
   ctxPhase.fillStyle = '#222';
   ctxPhase.beginPath(); ctxPhase.arc(cx2, cy2, r2, 0, Math.PI*2); ctxPhase.fill();
 
-  // Fraction éclairée vue de la Terre
   const p = day / 29.5;
   const ellipseW = Math.abs(Math.cos(p * Math.PI * 2)) * r2;
 
   ctxPhase.fillStyle = '#eee';
   ctxPhase.beginPath();
   if (p < 0.5) {
-    // Premier croissant -> Pleine lune (partie droite éclairée)
     ctxPhase.arc(cx2, cy2, r2, -Math.PI/2, Math.PI/2, false);
     ctxPhase.ellipse(cx2, cy2, ellipseW, r2, 0, Math.PI/2, -Math.PI/2, p < 0.25);
   } else {
-    // Pleine lune -> Dernier croissant (partie gauche éclairée)
     ctxPhase.arc(cx2, cy2, r2, -Math.PI/2, Math.PI/2, true);
     ctxPhase.ellipse(cx2, cy2, ellipseW, r2, 0, Math.PI/2, -Math.PI/2, p < 0.75);
   }
@@ -157,21 +215,21 @@ function animate() {
   day += 0.05;
   if (day >= 29.5) day = 0;
   document.getElementById('sDay').value = day;
-  document.getElementById('vDay').textContent = day.toFixed(1) + ' j';
+  document.getElementById('vDay').textContent = day.toFixed(1) + t.dayUnit;
   draw();
   rafId = requestAnimationFrame(animate);
 }
 
 document.getElementById('btnPlay').addEventListener('click', function() {
   running = !running;
-  this.textContent = running ? '⏸ Pause' : '▶ Animer';
+  this.textContent = running ? t.btnPause : t.btnAnimate;
   if (running) { rafId = requestAnimationFrame(animate); }
   else { cancelAnimationFrame(rafId); }
 });
 
 document.getElementById('sDay').addEventListener('input', function() {
-  day = +this.value; document.getElementById('vDay').textContent = day.toFixed(1) + ' j';
-  if (running) { running = false; document.getElementById('btnPlay').textContent = '▶ Animer'; cancelAnimationFrame(rafId); }
+  day = +this.value; document.getElementById('vDay').textContent = day.toFixed(1) + t.dayUnit;
+  if (running) { running = false; document.getElementById('btnPlay').textContent = t.btnAnimate; cancelAnimationFrame(rafId); }
   draw();
 });
 

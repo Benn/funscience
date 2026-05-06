@@ -35,28 +35,28 @@
     .btn-select{padding:6px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-family:var(--sans)}
     .btn-select:hover{background:var(--border)}
     .selector{display:flex;justify-content:center;gap:8px;margin-bottom:32px;flex-wrap:wrap}
-  
+
     .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
       padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
     .formula-box .katex-display{margin:.3em 0}
     .pedagogy{background:var(--bg2);border-left:4px solid var(--green);border-radius:0 8px 8px 0;
       padding:12px 16px;margin-top:16px;font-size:.88rem;line-height:1.7;text-align:left;}
     .pedagogy b{color:var(--green);}
-</style>
+  </style>
   <!-- KaTeX -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
 </head>
 <body>
 <div class="widget">
-  <h1>Équilibre des réactions chimiques</h1>
+  <h1 id="h1Title">Équilibre des réactions chimiques</h1>
   <div class="selector">
-    <button class="btn-select" style="background:var(--blue); color:#fff; border-color:var(--blue); font-weight:bold" onclick="loadRandomEq()">↺ Nouvelle équation aléatoire</button>
-    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-family:var(--sans)">
+    <button class="btn-select" style="background:var(--blue); color:#fff; border-color:var(--blue); font-weight:bold" onclick="loadRandomEq()" id="btnRandom">↺ Nouvelle équation aléatoire</button>
+    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-family:var(--sans)" id="lblIons">
       <input type="checkbox" id="chkIons" style="width:18px;height:18px;accent-color:var(--violet)">
       Inclure des ions
     </label>
   </div>
-  
+
   <div class="equation" id="eqContainer">
     <!-- Equation renders here -->
   </div>
@@ -66,7 +66,7 @@
   </div>
 
   <div class="status" id="statusBox">Non équilibré</div>
-  <div class="pedagogy">
+  <div class="pedagogy" id="pedagogy">
     <b>Conservation de la masse (Lavoisier) :</b> lors d'une réaction chimique, les atomes ne se créent ni ne se détruisent — ils se réarrangent. L'équation est équilibrée quand chaque élément possède le <b>même nombre d'atomes</b> à gauche et à droite.<br>
     <b>Coefficients stœchiométriques :</b> les nombres devant les formules représentent les proportions molaires. Ajustez-les jusqu'à ce que tous les compteurs indiquent « = ».<br>
     <b>Ions :</b> pour les réactions ioniques, la <b>charge totale</b> doit également se conserver (même somme de charges des deux côtés de la flèche).
@@ -74,6 +74,51 @@
 </div>
 
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+
+const T = {
+  fr: {
+    title: 'Équilibre chimique — Labo Maths & Physique',
+    h1: 'Équilibre des réactions chimiques',
+    btnRandom: '↺ Nouvelle équation aléatoire',
+    lblIonsText: 'Inclure des ions',
+    statusUnbalanced: 'Non équilibré',
+    statusBalanced: '✓ Équation équilibrée !',
+    balCharge: 'Charge globale',
+    balAtoms: 'Atomes de ',
+    pedagogy: `<b>Conservation de la masse (Lavoisier) :</b> lors d'une réaction chimique, les atomes ne se créent ni ne se détruisent — ils se réarrangent. L'équation est équilibrée quand chaque élément possède le <b>même nombre d'atomes</b> à gauche et à droite.<br>
+    <b>Coefficients stœchiométriques :</b> les nombres devant les formules représentent les proportions molaires. Ajustez-les jusqu'à ce que tous les compteurs indiquent « = ».<br>
+    <b>Ions :</b> pour les réactions ioniques, la <b>charge totale</b> doit également se conserver (même somme de charges des deux côtés de la flèche).`,
+  },
+  en: {
+    title: 'Chemical Equilibrium — Maths & Physics Lab',
+    h1: 'Balancing chemical equations',
+    btnRandom: '↺ New random equation',
+    lblIonsText: 'Include ions',
+    statusUnbalanced: 'Not balanced',
+    statusBalanced: '✓ Equation balanced!',
+    balCharge: 'Total charge',
+    balAtoms: 'Atoms of ',
+    pedagogy: `<b>Conservation of mass (Lavoisier):</b> in a chemical reaction, atoms are neither created nor destroyed — they rearrange. The equation is balanced when each element has the <b>same number of atoms</b> on both sides.<br>
+    <b>Stoichiometric coefficients:</b> the numbers in front of the formulas represent molar ratios. Adjust them until all counters show "=".<br>
+    <b>Ions:</b> for ionic reactions, the <b>total charge</b> must also be conserved (same sum of charges on both sides of the arrow).`,
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = t.title;
+document.getElementById('h1Title').textContent = t.h1;
+document.getElementById('btnRandom').textContent = t.btnRandom;
+// Update ions label (preserve checkbox)
+const chk = document.getElementById('chkIons');
+const lblIons = document.getElementById('lblIons');
+lblIons.textContent = '';
+lblIons.appendChild(chk);
+lblIons.appendChild(document.createTextNode(' ' + t.lblIonsText));
+document.getElementById('pedagogy').innerHTML = t.pedagogy;
+document.getElementById('statusBox').textContent = t.statusUnbalanced;
+
 const eqData = [
   { type: "mol", left: [ { form: "N₂", atoms: { N: 2 } }, { form: "H₂", atoms: { H: 2 } } ], right: [ { form: "NH₃", atoms: { N: 1, H: 3 } } ] },
   { type: "mol", left: [ { form: "CH₄", atoms: { C: 1, H: 4 } }, { form: "O₂", atoms: { O: 2 } } ], right: [ { form: "CO₂", atoms: { C: 1, O: 2 } }, { form: "H₂O", atoms: { H: 2, O: 1 } } ] },
@@ -100,7 +145,7 @@ function loadRandomEq() {
   const pool = includeIons ? eqData : eqData.filter(e => e.type !== 'ion');
   const newEq = pool[Math.floor(Math.random() * pool.length)];
   const newIdx = eqData.indexOf(newEq);
-  
+
   if (newIdx === curEqIdx && pool.length > 1) {
     loadRandomEq();
     return;
@@ -128,7 +173,7 @@ function changeCoeff(side, idx, delta) {
 function calcAtoms() {
   const counts = { L: {}, R: {} };
   const allAtoms = new Set();
-  
+
   curEq.left.forEach((mol, i) => {
     for (let a in mol.atoms) {
       counts.L[a] = (counts.L[a] || 0) + mol.atoms[a] * coeffs.L[i];
@@ -179,18 +224,18 @@ function render() {
   const { counts, allAtoms } = calcAtoms();
   const balC = document.getElementById('balContainer');
   balC.innerHTML = '';
-  
+
   let isBalanced = true;
-  
+
   allAtoms.forEach(a => {
     const l = counts.L[a] || 0;
     const r = counts.R[a] || 0;
     const balanced = l === r;
     if (!balanced) isBalanced = false;
-    
+
     const isCharge = (a === 'charge');
-    const title = isCharge ? 'Charge globale' : `Atomes de ${a}`;
-    
+    const title = isCharge ? t.balCharge : t.balAtoms + a;
+
     const d = document.createElement('div');
     d.className = 'balance';
     d.innerHTML = `
@@ -206,10 +251,10 @@ function render() {
 
   const st = document.getElementById('statusBox');
   if (isBalanced) {
-    st.textContent = "✓ Équation équilibrée !";
+    st.textContent = t.statusBalanced;
     st.className = "status balanced";
   } else {
-    st.textContent = "Non équilibré";
+    st.textContent = t.statusUnbalanced;
     st.className = "status unbalanced";
   }
 }

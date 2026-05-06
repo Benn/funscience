@@ -25,53 +25,93 @@
     label{font-family:var(--mono);font-size:.85rem;min-width:140px;color:var(--muted)}
     input[type=range]{flex:1;accent-color:var(--amber);cursor:pointer}
     .val{font-family:var(--mono);font-size:.85rem;min-width:44px;text-align:right}
-  
+
     .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
       padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
     .formula-box .katex-display{margin:.3em 0}
     .pedagogy{background:var(--bg2);border-left:4px solid var(--amber);border-radius:0 8px 8px 0;
       padding:12px 16px;margin-top:16px;font-size:.88rem;line-height:1.7;}
     .pedagogy b{color:var(--amber);}
-</style>
+  </style>
   <!-- KaTeX -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
 </head>
 <body>
 <div class="widget">
-  <h1>La lumière et les ombres</h1>
+  <h1 id="h1Title">La lumière et les ombres</h1>
   <div class="formula-box">\[ \dfrac{\text{taille ombre}}{\text{taille objet}} = \dfrac{d(\text{source} \to \text{écran})}{d(\text{source} \to \text{objet})} \quad \Longrightarrow \quad \text{triangles semblables} \]</div>
   <div class="canvas-wrap">
     <canvas id="c" role="img" aria-label="Formation d'une ombre projetée"></canvas>
   </div>
   <div class="controls">
-    <label for="sR">Taille de l'objet =</label>
+    <label for="sR" id="lblSize">Taille de l'objet =</label>
     <input type="range" id="sR" min="10" max="80" step="1" value="30" aria-label="Taille de l'objet">
     <span class="val" id="vR">30</span>
   </div>
   <div class="info">
     <div class="info-item">
-      <div class="lbl" style="color:var(--amber)">Distance source–objet</div>
+      <div class="lbl" style="color:var(--amber)" id="lblDistS">Distance source–objet</div>
       <div class="v" style="color:var(--amber)" id="iDistS">0.0</div>
     </div>
     <div class="info-item">
-      <div class="lbl" style="color:var(--text)">Taille de l'ombre</div>
+      <div class="lbl" style="color:var(--text)" id="lblShadow">Taille de l'ombre</div>
       <div class="v" style="color:var(--text)" id="iShadow">0.0</div>
     </div>
   </div>
-  <div class="pedagogy">
+  <div class="pedagogy" id="pedagogy">
     <b>Propagation rectiligne :</b> la lumière se propage en ligne droite dans un milieu homogène. Une source <b>ponctuelle</b> crée une ombre nette ; une source étendue crée une pénombre (zones partiellement éclairées).<br>
     <b>Règle des triangles semblables :</b> la taille de l'ombre est proportionnelle à la distance source–écran et inversement proportionnelle à la distance source–objet. Approchez la source → ombre plus grande. Reculez l'objet → ombre plus petite.<br>
     <b>À explorer :</b> déplacez la source (point jaune) ou l'objet (disque sombre) pour vérifier ces règles géométriques.
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+
+const T = {
+  fr: {
+    title: 'Lumière et ombres — Labo Maths & Physique',
+    h1: 'La lumière et les ombres',
+    canvasAria: "Formation d'une ombre projetée",
+    lblSize: "Taille de l'objet =",
+    sliderAria: "Taille de l'objet",
+    lblDistS: 'Distance source–objet',
+    lblShadow: "Taille de l'ombre",
+    pedagogy: `<b>Propagation rectiligne :</b> la lumière se propage en ligne droite dans un milieu homogène. Une source <b>ponctuelle</b> crée une ombre nette ; une source étendue crée une pénombre (zones partiellement éclairées).<br>
+    <b>Règle des triangles semblables :</b> la taille de l'ombre est proportionnelle à la distance source–écran et inversement proportionnelle à la distance source–objet. Approchez la source → ombre plus grande. Reculez l'objet → ombre plus petite.<br>
+    <b>À explorer :</b> déplacez la source (point jaune) ou l'objet (disque sombre) pour vérifier ces règles géométriques.`,
+  },
+  en: {
+    title: 'Light and Shadows — Maths & Physics Lab',
+    h1: 'Light and shadows',
+    canvasAria: 'Formation of a projected shadow',
+    lblSize: 'Object size =',
+    sliderAria: 'Object size',
+    lblDistS: 'Source–object distance',
+    lblShadow: 'Shadow size',
+    pedagogy: `<b>Rectilinear propagation:</b> light travels in a straight line through a uniform medium. A <b>point</b> source creates a sharp shadow; an extended source creates a penumbra (partially lit zones).<br>
+    <b>Similar triangles rule:</b> shadow size is proportional to the source–screen distance and inversely proportional to the source–object distance. Move the source closer → larger shadow. Move the object back → smaller shadow.<br>
+    <b>Explore:</b> drag the source (yellow dot) or the object (dark disk) to verify these geometric rules.`,
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = t.title;
+document.getElementById('h1Title').textContent = t.h1;
+document.getElementById('c').setAttribute('aria-label', t.canvasAria);
+document.getElementById('lblSize').textContent = t.lblSize;
+document.getElementById('sR').setAttribute('aria-label', t.sliderAria);
+document.getElementById('lblDistS').textContent = t.lblDistS;
+document.getElementById('lblShadow').textContent = t.lblShadow;
+document.getElementById('pedagogy').innerHTML = t.pedagogy;
+
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 let W, H;
 let src = {x: 50, y: 150};
 let obj = {x: 250, y: 150, r: 30};
-let drag = null; // 'src' or 'obj'
+let drag = null;
 
 function resize() {
   const w = Math.min(canvas.parentElement.clientWidth, 720);
@@ -88,23 +128,21 @@ function draw() {
   ctx.clearRect(0,0,W,H);
   const screenX = W - 30;
 
-  // Background light
   ctx.fillStyle = css('--bg'); ctx.fillRect(0,0,screenX,H);
-  
+
   const d = getDist(src, obj);
   let y1 = 0, y2 = 0;
-  
+
   if (d > obj.r && src.x < obj.x) {
     const a0 = Math.atan2(obj.y - src.y, obj.x - src.x);
     const da = Math.asin(obj.r / d);
-    
+
     const a1 = a0 - da;
     const a2 = a0 + da;
-    
+
     y1 = src.y + (screenX - src.x) * Math.tan(a1);
     y2 = src.y + (screenX - src.x) * Math.tan(a2);
 
-    // Draw shadow cone
     ctx.fillStyle = css('--bg2');
     ctx.beginPath();
     ctx.moveTo(obj.x + Math.sin(a1)*obj.r, obj.y - Math.cos(a1)*obj.r);
@@ -114,17 +152,15 @@ function draw() {
     ctx.closePath();
     ctx.fill();
 
-    // Draw rays
     ctx.strokeStyle = css('--amber'); ctx.lineWidth = 1.5; ctx.setLineDash([4,4]);
     ctx.beginPath(); ctx.moveTo(src.x, src.y); ctx.lineTo(screenX, y1); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(src.x, src.y); ctx.lineTo(screenX, y2); ctx.stroke();
     ctx.setLineDash([]);
   }
 
-  // Draw Screen
   ctx.strokeStyle = css('--text'); ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(screenX, 0); ctx.lineTo(screenX, H); ctx.stroke();
-  
+
   if (y2 > y1) {
     ctx.strokeStyle = css('--bg2'); ctx.lineWidth = 6;
     ctx.beginPath(); ctx.moveTo(screenX, Math.max(0,y1)); ctx.lineTo(screenX, Math.min(H,y2)); ctx.stroke();
@@ -132,11 +168,9 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(screenX+6, Math.max(0,y1)); ctx.lineTo(screenX+6, Math.min(H,y2)); ctx.stroke();
   }
 
-  // Draw Object
   ctx.fillStyle = css('--text');
   ctx.beginPath(); ctx.arc(obj.x, obj.y, obj.r, 0, Math.PI*2); ctx.fill();
 
-  // Draw Source
   ctx.fillStyle = css('--amber');
   ctx.beginPath(); ctx.arc(src.x, src.y, 8, 0, Math.PI*2); ctx.fill();
   ctx.fillStyle = 'rgba(186,117,23,0.3)';

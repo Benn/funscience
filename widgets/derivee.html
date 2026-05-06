@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" id="htmlRoot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -73,6 +73,36 @@
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: 'Dérivée — tangente mobile',
+    canvasAria: 'Courbe avec tangente mobile et courbe dérivée en pointillés',
+    ariaX0: 'Abscisse du point de tangence x0',
+    legTangent: 'Tangente en P',
+    lblSlopePrime: 'f\'(x₀) = pente',
+    undefined: 'indéfini',
+    docTitle: 'Dérivée — Labo Maths & Physique',
+  },
+  en: {
+    title: 'Derivative — moving tangent',
+    canvasAria: 'Curve with moving tangent and derivative curve (dashed)',
+    ariaX0: 'x-coordinate of tangency point x0',
+    legTangent: 'Tangent at P',
+    lblSlopePrime: 'f\'(x₀) = slope',
+    undefined: 'undefined',
+    docTitle: 'Derivative — Maths & Physics Lab',
+  }
+};
+const t = T[lang] || T.fr;
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.canvasAria);
+document.getElementById('sX0').setAttribute('aria-label', t.ariaX0);
+document.querySelector('.legend .leg:nth-child(3)').childNodes[1].textContent = t.legTangent;
+document.querySelectorAll('.info-item .lbl')[2].textContent = t.lblSlopePrime;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const RANGE  = 5;
@@ -164,7 +194,7 @@ function updateInfo() {
   const y0=fn.f(x0), slope=fn.df(x0);
   document.getElementById('iX0').textContent   = x0.toFixed(3);
   document.getElementById('iFx0').textContent  = isFinite(y0) ? y0.toFixed(3) : '∞';
-  document.getElementById('iDfx0').textContent = isFinite(slope) ? slope.toFixed(3) : 'indéfini';
+  document.getElementById('iDfx0').textContent = isFinite(slope) ? slope.toFixed(3) : t.undefined;
 }
 
 document.getElementById('sX0').addEventListener('input', function() {

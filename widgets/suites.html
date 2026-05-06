@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" id="htmlRoot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -82,6 +82,80 @@
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+const T = {
+  fr: {
+    title: 'Suites numériques',
+    canvasAria: 'Représentation graphique de la suite numérique',
+    btnArith: 'Arithmétique',
+    btnGeo: 'Géométrique',
+    vBars: 'Barres',
+    vStair: 'Escalier',
+    lblU0: 'u₀ =',
+    lblRArith: 'Raison r =',
+    lblRGeo: 'Raison q =',
+    lblN: 'N (termes) =',
+    ariaU0: 'Terme initial u0',
+    ariaR: 'Raison de la suite',
+    ariaN: 'Nombre de termes',
+    lblFormule: 'Formule',
+    lblUN: 'u_N',
+    lblSum: 'Somme S_N',
+    lblConv: 'Convergence',
+    convConst: 'Constante',
+    convDiverge: 'Diverge vers ',
+    convConverge: 'Converge → 0',
+    convAlt: 'Constante ou alternée',
+    convDivGeo: 'Diverge',
+    docTitle: 'Suites numériques — Labo Maths & Physique',
+  },
+  en: {
+    title: 'Numerical Sequences',
+    canvasAria: 'Graphical representation of the numerical sequence',
+    btnArith: 'Arithmetic',
+    btnGeo: 'Geometric',
+    vBars: 'Bars',
+    vStair: 'Staircase',
+    lblU0: 'u₀ =',
+    lblRArith: 'Common difference r =',
+    lblRGeo: 'Common ratio q =',
+    lblN: 'N (terms) =',
+    ariaU0: 'First term u0',
+    ariaR: 'Common ratio/difference',
+    ariaN: 'Number of terms',
+    lblFormule: 'Formula',
+    lblUN: 'u_N',
+    lblSum: 'Sum S_N',
+    lblConv: 'Convergence',
+    convConst: 'Constant',
+    convDiverge: 'Diverges to ',
+    convConverge: 'Converges → 0',
+    convAlt: 'Constant or alternating',
+    convDivGeo: 'Diverges',
+    docTitle: 'Numerical Sequences — Maths & Physics Lab',
+  }
+};
+const t = T[lang] || T.fr;
+document.documentElement.lang = lang;
+document.title = t.docTitle;
+document.querySelector('h1').textContent = t.title;
+document.getElementById('c').setAttribute('aria-label', t.canvasAria);
+document.getElementById('btnArith').textContent = t.btnArith;
+document.getElementById('btnGeo').textContent = t.btnGeo;
+document.getElementById('vBars').textContent = t.vBars;
+document.getElementById('vStair').textContent = t.vStair;
+document.querySelector('label[for="sU0"]').textContent = t.lblU0;
+document.getElementById('labelR').textContent = t.lblRArith;
+document.querySelector('label[for="sN"]').textContent = t.lblN;
+document.getElementById('sU0').setAttribute('aria-label', t.ariaU0);
+document.getElementById('sR').setAttribute('aria-label', t.ariaR);
+document.getElementById('sN').setAttribute('aria-label', t.ariaN);
+const infoLbls = document.querySelectorAll('.info-item .lbl');
+infoLbls[0].textContent = t.lblFormule;
+infoLbls[1].textContent = t.lblUN;
+infoLbls[2].textContent = t.lblSum;
+infoLbls[3].textContent = t.lblConv;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 let type='arith', view='bars', u0=1, r=2, N=10;
@@ -195,10 +269,10 @@ function updateInfo(terms) {
   let formule, conv;
   if (type==='arith') {
     formule = `u_n = ${u0.toFixed(1)} + ${r.toFixed(1)}·n`;
-    conv = r===0 ? 'Constante' : 'Diverge vers ' + (r>0?'+∞':'-∞');
+    conv = r===0 ? t.convConst : t.convDiverge + (r>0?'+∞':'-∞');
   } else {
     formule = `u_n = ${u0.toFixed(1)} × ${r.toFixed(2)}ⁿ`;
-    conv = Math.abs(r)<1 ? 'Converge → 0' : Math.abs(r)===1 ? 'Constante ou alternée' : 'Diverge';
+    conv = Math.abs(r)<1 ? t.convConverge : Math.abs(r)===1 ? t.convAlt : t.convDivGeo;
   }
   document.getElementById('iFormule').textContent = formule;
   document.getElementById('iConv').textContent    = conv;
@@ -208,7 +282,7 @@ document.getElementById('btnArith').addEventListener('click', function() {
   type='arith';
   document.getElementById('btnArith').classList.add('active');
   document.getElementById('btnGeo').classList.remove('active');
-  document.getElementById('labelR').textContent='Raison r =';
+  document.getElementById('labelR').textContent=t.lblRArith;
   document.getElementById('sR').min=-5; document.getElementById('sR').max=5; document.getElementById('sR').step=0.1;
   draw();
 });
@@ -216,7 +290,7 @@ document.getElementById('btnGeo').addEventListener('click', function() {
   type='geo';
   document.getElementById('btnGeo').classList.add('active');
   document.getElementById('btnArith').classList.remove('active');
-  document.getElementById('labelR').textContent='Raison q =';
+  document.getElementById('labelR').textContent=t.lblRGeo;
   document.getElementById('sR').min=-2; document.getElementById('sR').max=2; document.getElementById('sR').step=0.05;
   draw();
 });

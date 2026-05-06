@@ -31,7 +31,7 @@
     .symbol-sym { font-size: 1.8rem; font-weight: bold; line-height: 1; }
     .symbol-z { font-size: 0.8rem; font-family: var(--mono); opacity: 0.9; }
     .element-name { font-size: 1.5rem; font-weight: bold; }
-  
+
     .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
       padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
     .formula-box .katex-display{margin:.3em 0}
@@ -39,13 +39,13 @@
     .pedagogy{background:var(--bg2);border-left:4px solid var(--turquoise);border-radius:0 8px 8px 0;
       padding:12px 16px;margin-top:16px;font-size:.88rem;line-height:1.7;}
     .pedagogy b{color:var(--turquoise);}
-</style>
+  </style>
   <!-- KaTeX -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
 </head>
 <body>
 <div class="widget">
-  <h1>Modèle Atomique de Bohr</h1>
+  <h1 id="h1Title">Modèle Atomique de Bohr</h1>
   <div class="formula-box">\[ \text{K}(n{=}1):\max 2\,e^- \quad \text{L}(n{=}2):\max 8\,e^- \quad \text{M}(n{=}3):\max 8\,e^- \quad \text{N}(n{=}4):\max 2\,e^- \]</div>
   <div class="element-card">
     <div class="symbol-box">
@@ -60,49 +60,98 @@
   </div>
   <div class="controls">
     <div class="row">
-      <label for="sZ">Numéro atomique (Z) =</label>
+      <label for="sZ" id="lblZ">Numéro atomique (Z) =</label>
       <input type="range" id="sZ" min="1" max="20" step="1" value="6">
       <span class="val" id="vZ">6</span>
     </div>
   </div>
   <div class="info">
     <div class="info-item">
-      <div class="lbl">Couche K (n=1)</div>
+      <div class="lbl" id="lblK">Couche K (n=1)</div>
       <div class="v" id="iK" style="color:var(--turquoise)">2 e⁻</div>
     </div>
     <div class="info-item">
-      <div class="lbl">Couche L (n=2)</div>
+      <div class="lbl" id="lblL">Couche L (n=2)</div>
       <div class="v" id="iL" style="color:var(--blue)">4 e⁻</div>
     </div>
     <div class="info-item">
-      <div class="lbl">Couche M (n=3)</div>
+      <div class="lbl" id="lblM">Couche M (n=3)</div>
       <div class="v" id="iM" style="color:var(--green)">0 e⁻</div>
     </div>
     <div class="info-item">
-      <div class="lbl">Couche N (n=4)</div>
+      <div class="lbl" id="lblN">Couche N (n=4)</div>
       <div class="v" id="iN" style="color:var(--violet)">0 e⁻</div>
     </div>
   </div>
-  <div class="pedagogy">
+  <div class="pedagogy" id="pedagogy">
     <b>Modèle de Bohr (1913) :</b> les électrons gravitent autour du noyau sur des <b>couches d'énergie</b> (K, L, M, N…). Ils se remplissent de l'intérieur vers l'extérieur, en respectant la capacité maximale de chaque couche.<br>
     <b>Z (numéro atomique) :</b> nombre de protons dans le noyau = nombre d'électrons dans l'atome neutre. Faire varier Z, c'est changer d'élément chimique.<br>
     <b>Couche de valence :</b> les électrons de la dernière couche occupée gouvernent les propriétés chimiques — c'est pourquoi les éléments d'une même colonne du tableau périodique se ressemblent.
   </div>
 </div>
 <script>
+const lang = new URLSearchParams(location.search).get('lang') || 'fr';
+
+const T = {
+  fr: {
+    title: 'Modèle de Bohr — Labo Maths & Physique',
+    h1: 'Modèle Atomique de Bohr',
+    canvasAria: 'Animation du noyau et des électrons orbitant sur les couches K, L, M, N.',
+    lblZ: 'Numéro atomique (Z) =',
+    lblK: 'Couche K (n=1)',
+    lblL: 'Couche L (n=2)',
+    lblM: 'Couche M (n=3)',
+    lblN: 'Couche N (n=4)',
+    pedagogy: `<b>Modèle de Bohr (1913) :</b> les électrons gravitent autour du noyau sur des <b>couches d'énergie</b> (K, L, M, N…). Ils se remplissent de l'intérieur vers l'extérieur, en respectant la capacité maximale de chaque couche.<br>
+    <b>Z (numéro atomique) :</b> nombre de protons dans le noyau = nombre d'électrons dans l'atome neutre. Faire varier Z, c'est changer d'élément chimique.<br>
+    <b>Couche de valence :</b> les électrons de la dernière couche occupée gouvernent les propriétés chimiques — c'est pourquoi les éléments d'une même colonne du tableau périodique se ressemblent.`,
+    elements: [
+      'Hydrogène','Hélium','Lithium','Béryllium','Bore',
+      'Carbone','Azote','Oxygène','Fluor','Néon',
+      'Sodium','Magnésium','Aluminium','Silicium','Phosphore','Soufre',
+      'Chlore','Argon','Potassium','Calcium'
+    ],
+  },
+  en: {
+    title: 'Bohr Model — Maths & Physics Lab',
+    h1: 'Bohr Atomic Model',
+    canvasAria: 'Animation of the nucleus and electrons orbiting on shells K, L, M, N.',
+    lblZ: 'Atomic number (Z) =',
+    lblK: 'Shell K (n=1)',
+    lblL: 'Shell L (n=2)',
+    lblM: 'Shell M (n=3)',
+    lblN: 'Shell N (n=4)',
+    pedagogy: `<b>Bohr Model (1913):</b> electrons orbit the nucleus on <b>energy shells</b> (K, L, M, N…). They fill from the inside out, respecting the maximum capacity of each shell.<br>
+    <b>Z (atomic number):</b> number of protons in the nucleus = number of electrons in the neutral atom. Changing Z means changing the chemical element.<br>
+    <b>Valence shell:</b> electrons in the outermost occupied shell govern chemical properties — which is why elements in the same column of the periodic table behave similarly.`,
+    elements: [
+      'Hydrogen','Helium','Lithium','Beryllium','Boron',
+      'Carbon','Nitrogen','Oxygen','Fluorine','Neon',
+      'Sodium','Magnesium','Aluminium','Silicon','Phosphorus','Sulfur',
+      'Chlorine','Argon','Potassium','Calcium'
+    ],
+  }
+};
+const t = T[lang] || T.fr;
+
+document.documentElement.lang = lang;
+document.title = t.title;
+document.getElementById('h1Title').textContent = t.h1;
+document.getElementById('c').setAttribute('aria-label', t.canvasAria);
+document.getElementById('lblZ').textContent = t.lblZ;
+document.getElementById('lblK').textContent = t.lblK;
+document.getElementById('lblL').textContent = t.lblL;
+document.getElementById('lblM').textContent = t.lblM;
+document.getElementById('lblN').textContent = t.lblN;
+document.getElementById('pedagogy').innerHTML = t.pedagogy;
+
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
-const elements = [
-  {z:1, sym:'H', name:'Hydrogène'}, {z:2, sym:'He', name:'Hélium'},
-  {z:3, sym:'Li', name:'Lithium'}, {z:4, sym:'Be', name:'Béryllium'}, {z:5, sym:'B', name:'Bore'},
-  {z:6, sym:'C', name:'Carbone'}, {z:7, sym:'N', name:'Azote'}, {z:8, sym:'O', name:'Oxygène'},
-  {z:9, sym:'F', name:'Fluor'}, {z:10, sym:'Ne', name:'Néon'},
-  {z:11, sym:'Na', name:'Sodium'}, {z:12, sym:'Mg', name:'Magnésium'}, {z:13, sym:'Al', name:'Aluminium'},
-  {z:14, sym:'Si', name:'Silicium'}, {z:15, sym:'P', name:'Phosphore'}, {z:16, sym:'S', name:'Soufre'},
-  {z:17, sym:'Cl', name:'Chlore'}, {z:18, sym:'Ar', name:'Argon'},
-  {z:19, sym:'K', name:'Potassium'}, {z:20, sym:'Ca', name:'Calcium'}
+const elementSymbols = [
+  'H','He','Li','Be','B','C','N','O','F','Ne',
+  'Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca'
 ];
 
 let W, H;
@@ -119,10 +168,9 @@ function getElectrons(z) {
 }
 
 function updateUI() {
-  const el = elements[Z-1];
-  document.getElementById('cZ').textContent = el.z;
-  document.getElementById('cSym').textContent = el.sym;
-  document.getElementById('cName').textContent = el.name;
+  document.getElementById('cZ').textContent = Z;
+  document.getElementById('cSym').textContent = elementSymbols[Z-1];
+  document.getElementById('cName').textContent = t.elements[Z-1];
 
   const [k, l, m, n] = getElectrons(Z);
   document.getElementById('iK').textContent = k + ' e⁻';
@@ -153,15 +201,14 @@ function draw() {
   ctx.clearRect(0,0,W,H);
   const cx = W/2;
   const cy = H/2;
-  
+
   const maxR = Math.min(W, H) / 2 - 20;
-  // Radii for shells
   const radii = [maxR * 0.25, maxR * 0.5, maxR * 0.75, maxR * 1.0];
   const colors = [css('--turquoise'), css('--blue'), css('--green'), css('--violet')];
   const speeds = [0.03, 0.02, 0.015, 0.01];
 
   const shells = getElectrons(Z);
-  
+
   // Draw nucleus
   ctx.fillStyle = css('--turquoise');
   ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI*2); ctx.fill();
@@ -169,32 +216,29 @@ function draw() {
   ctx.font = `bold 12px ${css('--sans')}`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(Z > 1 ? Z+'p⁺' : 'p⁺', cx, cy - 6);
-  ctx.fillText(Z > 1 ? Z+'n⁰' : '0', cx, cy + 6); // Approximation for neutrons
+  ctx.fillText(Z > 1 ? Z+'n⁰' : '0', cx, cy + 6);
 
   // Draw shells and electrons
   for (let s=0; s<4; s++) {
     if (shells[s] === 0) continue;
     const r = radii[s];
-    
-    // Draw orbit path
+
     ctx.strokeStyle = css('--border');
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
-    
-    // Draw electrons
+
     const count = shells[s];
     for (let e=0; e<count; e++) {
-      // distribute them evenly, add rotation based on time
       const angle = (e / count) * Math.PI * 2 + time * speeds[s];
       const ex = cx + Math.cos(angle) * r;
       const ey = cy + Math.sin(angle) * r;
-      
+
       ctx.fillStyle = colors[s];
       ctx.beginPath(); ctx.arc(ex, ey, 6, 0, Math.PI*2); ctx.fill();
-      
+
       ctx.fillStyle = css('--bg');
       ctx.font = `bold 10px ${css('--sans')}`;
-      ctx.fillText('-', ex, ey + 1); // minus sign
+      ctx.fillText('-', ex, ey + 1);
     }
   }
 }
@@ -206,7 +250,7 @@ function loop() {
 }
 
 document.getElementById('sZ').addEventListener('input', function() {
-  Z = +this.value; 
+  Z = +this.value;
   document.getElementById('vZ').textContent = Z;
   updateUI();
 });
