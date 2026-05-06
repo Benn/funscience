@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Simulation de tir parabolique avec animation et graphes y(t), v(t), a(t) synchronisés.">
+  <title>Chute libre — Labo Maths &amp; Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:720px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:14px}
+    .canvas-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+    @media(max-width:500px){.canvas-row{grid-template-columns:1fr}}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--border)}
+    .canvas-big{width:100%;margin-bottom:12px}
+    .controls{display:flex;flex-direction:column;gap:11px;margin-bottom:14px}
+    .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    label{font-family:var(--mono);font-size:.82rem;min-width:140px;color:var(--muted)}
+    input[type=range]{flex:1;min-width:80px;accent-color:var(--blue);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.82rem;min-width:60px;text-align:right}
+    .btn-row{display:flex;gap:10px;margin-bottom:14px}
+    .btn{padding:8px 22px;border:none;border-radius:8px;font-family:var(--sans);font-size:.9rem;cursor:pointer;transition:opacity .15s}
+    .btn-play{background:var(--blue);color:#fff}
+    .btn-reset{background:var(--bg2);color:var(--text);border:1px solid var(--border)}
+    .btn:hover{opacity:.85}
+    .info{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--bg2);border-radius:8px;padding:12px;text-align:center}
+    .info-item .lbl{font-size:.7rem;color:var(--muted);margin-bottom:2px}
+    .info-item .v{font-family:var(--mono);font-size:.88rem;font-weight:bold}
+    .graph-label{font-family:var(--mono);font-size:.75rem;color:var(--muted);text-align:center;margin-top:2px}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Chute libre — tir parabolique</h1>
+  <div class="formula-box">\[ x(t) = v_0\cos\alpha\cdot t \qquad y(t) = v_0\sin\alpha\cdot t - \tfrac{1}{2}g\,t^2 \]</div>
+  <div class="controls">
+    <div class="row"><label for="sH">Hauteur h₀ (m) =</label>
+      <input type="range" id="sH" min="0" max="50" step="1" value="20" aria-label="Hauteur initiale">
+      <span class="val" id="vH">20 m</span></div>
+    <div class="row"><label for="sV">Vitesse v₀ (m/s) =</label>
+      <input type="range" id="sV" min="0" max="20" step="0.5" value="10" aria-label="Vitesse initiale">
+      <span class="val" id="vV">10 m/s</span></div>
+    <div class="row"><label for="sA">Angle θ (°) =</label>
+      <input type="range" id="sA" min="0" max="85" step="1" value="45" aria-label="Angle de tir">
+      <span class="val" id="vA">45°</span></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-play" id="btnPlay">▶ Lancer</button>
+    <button class="btn btn-reset" id="btnReset">↺ Réinitialiser</button>
+  </div>
+  <canvas id="cMain" class="canvas-big" role="img" aria-label="Trajectoire du projectile"></canvas>
+  <div class="canvas-row">
+    <div>
+      <canvas id="cY" role="img" aria-label="Graphe y(t)"></canvas>
+      <div class="graph-label">y(t) — hauteur</div>
+    </div>
+    <div>
+      <canvas id="cV" role="img" aria-label="Graphe v(t)"></canvas>
+      <div class="graph-label">v(t) — vitesse verticale</div>
+    </div>
+    <div>
+      <canvas id="cA" role="img" aria-label="Graphe a(t)"></canvas>
+      <div class="graph-label">a(t) — accélération</div>
+    </div>
+  </div>
+  <div class="info">
+    <div class="info-item"><div class="lbl">Temps de vol</div><div class="v" id="iTvol">—</div></div>
+    <div class="info-item"><div class="lbl">Portée</div><div class="v" id="iPortee">—</div></div>
+    <div class="info-item"><div class="lbl">Hauteur max</div><div class="v" id="iHmax">—</div></div>
+  </div>
+</div>
+<script>
+const g = 9.81;
+let h0=20, v0=10, theta=45*Math.PI/180;
+let t=0, running=false, rafId;
+const trail = [];
+
+const cMain=document.getElementById('cMain');
+const cY=document.getElementById('cY');
+const cV=document.getElementById('cV');
+const cA=document.getElementById('cA');
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function setupCanvas(c, ratio) {
+  const w=c.parentElement.clientWidth||300;
+  c.width=w; c.height=Math.round(w*ratio); return c.getContext('2d');
+}
+
+function flightTime() {
+  const vy=v0*Math.sin(theta);
+  return (vy+Math.sqrt(vy*vy+2*g*h0))/g;
+}
+
+function posAt(t2) {
+  const vx=v0*Math.cos(theta), vy=v0*Math.sin(theta);
+  return { x:vx*t2, y:h0+vy*t2-0.5*g*t2*t2 };
+}
+
+function velYAt(t2) { return v0*Math.sin(theta)-g*t2; }
+
+function drawMain(ctx2, W2, H2, tCur) {
+  ctx2.fillStyle=css('--bg'); ctx2.fillRect(0,0,W2,H2);
+  const Tf=flightTime(), maxX=v0*Math.cos(theta)*Tf||1;
+  const maxY=Math.max(h0, h0+(v0*Math.sin(theta))**2/(2*g))+5;
+  const pad={l:36,r:12,t:12,b:32};
+  const toX=x=>pad.l+(x/maxX)*(W2-pad.l-pad.r);
+  const toY=y=>H2-pad.b-(y/maxY)*(H2-pad.t-pad.b);
+
+  // Ground
+  ctx2.strokeStyle=css('--border'); ctx2.lineWidth=1;
+  ctx2.beginPath();ctx2.moveTo(pad.l,toY(0));ctx2.lineTo(W2-pad.r,toY(0));ctx2.stroke();
+  // Axes
+  ctx2.strokeStyle=css('--muted'); ctx2.lineWidth=1;
+  ctx2.beginPath();ctx2.moveTo(pad.l,pad.t);ctx2.lineTo(pad.l,H2-pad.b);ctx2.stroke();
+  ctx2.fillStyle=css('--muted'); ctx2.font=`${Math.max(9,W2*.022)}px ${css('--mono')}`;
+  ctx2.textAlign='right'; ctx2.textBaseline='middle';
+  [0, Math.round(maxY/2), Math.round(maxY)].forEach(v=>{
+    ctx2.fillText(v+'m',pad.l-3,toY(v));
+  });
+  ctx2.textAlign='center'; ctx2.textBaseline='top';
+  [0, Math.round(maxX/2), Math.round(maxX)].forEach(v=>{
+    ctx2.fillText(v+'m',toX(v),H2-pad.b+4);
+  });
+
+  // Full trajectory ghost
+  ctx2.strokeStyle=css('--border'); ctx2.lineWidth=1.5; ctx2.setLineDash([4,3]);
+  ctx2.beginPath();
+  for(let i=0;i<=80;i++){const p2=posAt(Tf*i/80);ctx2.lineTo(toX(p2.x),toY(p2.y));}
+  ctx2.stroke(); ctx2.setLineDash([]);
+
+  // Trail
+  if(trail.length>1){
+    ctx2.strokeStyle=css('--blue'); ctx2.lineWidth=2.5;
+    ctx2.beginPath(); trail.forEach((p2,i)=>i===0?ctx2.moveTo(toX(p2.x),toY(p2.y)):ctx2.lineTo(toX(p2.x),toY(p2.y)));
+    ctx2.stroke();
+  }
+
+  // Ball
+  if(tCur>=0){
+    const p2=posAt(Math.min(tCur,Tf));
+    ctx2.fillStyle=css('--coral');
+    ctx2.beginPath();ctx2.arc(toX(p2.x),toY(p2.y),7,0,Math.PI*2);ctx2.fill();
+  }
+}
+
+function drawGraph(ctx2, W2, H2, fn, color, label, tMax, yRange) {
+  ctx2.fillStyle=css('--bg'); ctx2.fillRect(0,0,W2,H2);
+  const pad={l:36,r:8,t:8,b:24};
+  const toX=t2=>pad.l+t2/tMax*(W2-pad.l-pad.r);
+  const toY=v2=>H2-pad.b-(v2-yRange[0])/(yRange[1]-yRange[0])*(H2-pad.t-pad.b);
+  // Axes
+  ctx2.strokeStyle=css('--border'); ctx2.lineWidth=1;
+  ctx2.beginPath();ctx2.moveTo(pad.l,toY(0))||0;ctx2.lineTo(W2-pad.r,toY(0));ctx2.stroke();
+  ctx2.beginPath();ctx2.moveTo(pad.l,pad.t);ctx2.lineTo(pad.l,H2-pad.b);ctx2.stroke();
+  ctx2.fillStyle=css('--muted'); ctx2.font=`${Math.max(8,W2*.025)}px ${css('--mono')}`;
+  ctx2.textAlign='right'; ctx2.textBaseline='middle';
+  [yRange[0],0,yRange[1]].forEach(v=>{if(toY(v)>pad.t&&toY(v)<H2-pad.b)ctx2.fillText(Math.round(v),pad.l-2,toY(v));});
+  ctx2.textAlign='center'; ctx2.textBaseline='top';
+  ctx2.fillText(tMax.toFixed(1)+'s',W2-pad.r,H2-pad.b+2);
+  // Curve
+  ctx2.strokeStyle=color; ctx2.lineWidth=2;
+  ctx2.beginPath(); let started=false;
+  for(let i=0;i<=100;i++){
+    const ti=tMax*i/100, v2=fn(ti);
+    const x=toX(ti),y=toY(v2);
+    if(y<0||y>H2){started=false;continue;}
+    started?ctx2.lineTo(x,y):(ctx2.moveTo(x,y),started=true);
+  }
+  ctx2.stroke();
+  // Current time marker
+  const tcur=Math.min(t,tMax);
+  ctx2.fillStyle=color;
+  ctx2.beginPath();ctx2.arc(toX(tcur),toY(fn(tcur)),4,0,Math.PI*2);ctx2.fill();
+}
+
+function drawAll() {
+  const Tf=flightTime()||1;
+  const W1=cMain.width, H1=cMain.height;
+  const W2=cY.width,    H2=cY.height;
+  const W3=cV.width,    H3=cV.height;
+  const W4=cA.width,    H4=cA.height;
+  const ctx1=cMain.getContext('2d');
+  const ctxY=cY.getContext('2d');
+  const ctxV=cV.getContext('2d');
+  const ctxA=cA.getContext('2d');
+
+  drawMain(ctx1,W1,H1,t);
+  const maxY2=Math.max(h0,(h0+(v0*Math.sin(theta))**2/(2*g)))+5;
+  drawGraph(ctxY,W2,H2,t2=>posAt(t2).y,css('--green'),'y(t)',Tf,[0,maxY2]);
+  const vyMax=Math.max(v0*Math.sin(theta),g*Tf);
+  drawGraph(ctxV,W3,H3,velYAt,css('--coral'),'v(t)',Tf,[-g*Tf-1,v0*Math.sin(theta)+1]);
+  drawGraph(ctxA,W4,H4,()=>-g,css('--amber'),'a(t)',Tf,[-g-2, 2]);
+
+  const pos=posAt(Math.min(t,Tf));
+  updateInfo(Tf,pos);
+}
+
+function updateInfo(Tf,pos) {
+  document.getElementById('iTvol').textContent   = Tf.toFixed(2)+' s';
+  document.getElementById('iPortee').textContent = (v0*Math.cos(theta)*Tf).toFixed(2)+' m';
+  const hmax=h0+(v0*Math.sin(theta))**2/(2*g);
+  document.getElementById('iHmax').textContent   = hmax.toFixed(2)+' m';
+}
+
+function step() {
+  const Tf=flightTime();
+  if(t<Tf){
+    t+=0.03; trail.push(posAt(Math.min(t,Tf)));
+    drawAll(); rafId=requestAnimationFrame(step);
+  } else {
+    running=false;
+    document.getElementById('btnPlay').textContent='▶ Lancer';
+  }
+}
+
+function initSizes() {
+  const ctx1=setupCanvas(cMain,0.5);
+  setupCanvas(cY,0.65); setupCanvas(cV,0.65); setupCanvas(cA,0.65);
+}
+
+document.getElementById('btnPlay').addEventListener('click',function(){
+  if(running){running=false;cancelAnimationFrame(rafId);this.textContent='▶ Lancer';}
+  else{running=true;this.textContent='⏸ Pause';rafId=requestAnimationFrame(step);}
+});
+document.getElementById('btnReset').addEventListener('click',function(){
+  running=false;cancelAnimationFrame(rafId);
+  t=0; trail.length=0;
+  document.getElementById('btnPlay').textContent='▶ Lancer';
+  drawAll();
+});
+document.getElementById('sH').addEventListener('input',function(){h0=+this.value;document.getElementById('vH').textContent=h0+' m';t=0;trail.length=0;drawAll();});
+document.getElementById('sV').addEventListener('input',function(){v0=+this.value;document.getElementById('vV').textContent=v0+' m/s';t=0;trail.length=0;drawAll();});
+document.getElementById('sA').addEventListener('input',function(){theta=+this.value*Math.PI/180;document.getElementById('vA').textContent=this.value+'°';t=0;trail.length=0;drawAll();});
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',drawAll);
+window.addEventListener('resize',()=>{initSizes();drawAll();});
+initSizes(); drawAll();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

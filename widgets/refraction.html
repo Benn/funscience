@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Loi de Snell-Descartes — réfraction, réflexion et angle critique interactifs.">
+  <title>Réfraction — Labo Maths &amp; Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:680px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:16px}
+    .canvas-wrap{width:100%;max-width:500px;margin:0 auto}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;cursor:crosshair}
+    .controls{margin-top:16px;display:flex;flex-direction:column;gap:12px}
+    .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    label{font-family:var(--mono);font-size:.84rem;min-width:130px;color:var(--muted)}
+    input[type=range]{flex:1;min-width:80px;accent-color:var(--blue);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.84rem;min-width:55px;text-align:right}
+    .info{margin-top:14px;background:var(--bg2);border-radius:8px;padding:14px}
+    .formula{font-family:var(--mono);font-size:1rem;text-align:center;margin-bottom:12px;
+      padding:10px;background:var(--bg);border-radius:8px;border:1px solid var(--border)}
+    .formula span{color:var(--blue)}
+    .data-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+    .d-item .lbl{font-size:.72rem;color:var(--muted);margin-bottom:3px}
+    .d-item .v{font-family:var(--mono);font-size:.9rem;font-weight:bold}
+    .tir-alert{margin-top:10px;padding:8px 14px;background:rgba(216,90,48,.12);
+      border:1px solid var(--coral);border-radius:8px;font-family:var(--mono);font-size:.84rem;
+      color:var(--coral);display:none}
+    .tir-alert.show{display:block}
+    .milieu-labels{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.78rem;color:var(--muted);margin-top:4px;max-width:500px;margin-left:auto;margin-right:auto}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Réfraction — Loi de Snell-Descartes</h1>
+  <div class="formula-box">\[ n_1 \sin\theta_1 = n_2 \sin\theta_2 \]</div>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Rayon incident, normale, rayon réfracté et rayon réfléchi"></canvas>
+  </div>
+  <div class="milieu-labels">
+    <span>Milieu 1 (n₁)</span>
+    <span>Milieu 2 (n₂)</span>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sTheta">θ₁ incidence (°) =</label>
+      <input type="range" id="sTheta" min="1" max="89" step="1" value="30" aria-label="Angle d'incidence theta1">
+      <span class="val" id="vTheta">30°</span>
+    </div>
+    <div class="row">
+      <label for="sN1">n₁ (milieu 1) =</label>
+      <input type="range" id="sN1" min="1.0" max="2.5" step="0.05" value="1.0" aria-label="Indice de réfraction n1">
+      <span class="val" id="vN1">1.00</span>
+    </div>
+    <div class="row">
+      <label for="sN2">n₂ (milieu 2) =</label>
+      <input type="range" id="sN2" min="1.0" max="2.5" step="0.05" value="1.5" aria-label="Indice de réfraction n2">
+      <span class="val" id="vN2">1.50</span>
+    </div>
+  </div>
+  <div class="info">
+    <div class="formula" id="formula">
+      n₁·sin θ₁ = n₂·sin θ₂
+    </div>
+    <div class="data-grid">
+      <div class="d-item"><div class="lbl">θ₁ (incidence)</div><div class="v" id="dT1">30.0°</div></div>
+      <div class="d-item"><div class="lbl">θ₂ (réfraction)</div><div class="v" style="color:var(--blue)" id="dT2">—</div></div>
+      <div class="d-item"><div class="lbl">Angle critique</div><div class="v" style="color:var(--coral)" id="dTcrit">—</div></div>
+      <div class="d-item"><div class="lbl">n₁·sin θ₁</div><div class="v" id="dLHS">—</div></div>
+      <div class="d-item"><div class="lbl">n₂·sin θ₂</div><div class="v" id="dRHS">—</div></div>
+      <div class="d-item"><div class="lbl">État</div><div class="v" id="dState">Réfraction</div></div>
+    </div>
+    <div class="tir-alert" id="tirAlert">
+      ⚠ Réflexion totale interne ! θ₁ &gt; θ_critique — le rayon ne pénètre pas dans le milieu 2.
+    </div>
+  </div>
+</div>
+<script>
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+let W,H,theta1=30*Math.PI/180,n1=1.0,n2=1.5;
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function resize(){
+  const w=Math.min(canvas.parentElement.clientWidth,500);
+  canvas.width=w; canvas.height=Math.round(w*0.7);
+  W=canvas.width; H=canvas.height; draw();
+}
+
+function drawArrow(ctx2,x1,y1,x2,y2,color,lw){
+  ctx2.strokeStyle=color; ctx2.lineWidth=lw||2.5; ctx2.setLineDash([]);
+  ctx2.beginPath(); ctx2.moveTo(x1,y1); ctx2.lineTo(x2,y2); ctx2.stroke();
+  const ang=Math.atan2(y2-y1,x2-x1);
+  const al=12, aw=0.35;
+  ctx2.fillStyle=color;
+  ctx2.beginPath();
+  ctx2.moveTo(x2,y2);
+  ctx2.lineTo(x2-al*Math.cos(ang-aw),y2-al*Math.sin(ang-aw));
+  ctx2.lineTo(x2-al*Math.cos(ang+aw),y2-al*Math.sin(ang+aw));
+  ctx2.closePath(); ctx2.fill();
+}
+
+function draw(){
+  ctx.fillStyle=css('--bg'); ctx.fillRect(0,0,W,H);
+  const iface=H*0.5; // interface y
+  const px=W*0.5,  py=iface; // point of incidence
+
+  // Media backgrounds
+  ctx.fillStyle=css('--bg2'); ctx.globalAlpha=0.5;
+  ctx.fillRect(0,0,W,iface); // medium 1 (top)
+  ctx.fillStyle=rgba(55,138,221,0.08);
+  ctx.fillRect(0,iface,W,H-iface); // medium 2 (bottom)
+  ctx.globalAlpha=1;
+
+  // Interface line
+  ctx.strokeStyle=css('--border'); ctx.lineWidth=1.5; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(0,iface); ctx.lineTo(W,iface); ctx.stroke();
+
+  // Normale (dashed)
+  ctx.strokeStyle=css('--muted'); ctx.lineWidth=1; ctx.setLineDash([6,4]);
+  ctx.beginPath(); ctx.moveTo(px,py-iface*0.9); ctx.lineTo(px,py+(H-iface)*0.9); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Sine check for refraction
+  const sinT2=n1*Math.sin(theta1)/n2;
+  const tir=sinT2>1;
+  const theta2=tir?null:Math.asin(sinT2);
+
+  const rayLen=Math.min(iface,W)*0.85;
+  // Incident ray (comes from top-left)
+  const ix=px-rayLen*Math.sin(theta1);
+  const iy=py-rayLen*Math.cos(theta1);
+  drawArrow(ctx,ix,iy,px,py,css('--text'),2.5);
+
+  // Reflected ray (goes top-right)
+  const rx=px+rayLen*Math.sin(theta1);
+  const ry=py-rayLen*Math.cos(theta1);
+  ctx.strokeStyle=css('--coral'); ctx.lineWidth=tir?2.5:1.5; ctx.setLineDash(tir?[]:[5,4]);
+  ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(rx,ry); ctx.stroke(); ctx.setLineDash([]);
+  if(tir){
+    ctx.fillStyle=css('--coral');
+    const ang2=Math.atan2(ry-py,rx-px);
+    ctx.beginPath(); ctx.moveTo(rx,ry);
+    ctx.lineTo(rx-12*Math.cos(ang2-.35),ry-12*Math.sin(ang2-.35));
+    ctx.lineTo(rx-12*Math.cos(ang2+.35),ry-12*Math.sin(ang2+.35));
+    ctx.closePath(); ctx.fill();
+  }
+
+  // Refracted ray (goes bottom)
+  if(!tir&&theta2!==null){
+    const refLen=Math.min(H-iface,W)*0.85;
+    const tx2=px+refLen*Math.sin(theta2);
+    const ty2=py+refLen*Math.cos(theta2);
+    drawArrow(ctx,px,py,tx2,ty2,css('--blue'),2.5);
+    // θ₂ arc
+    ctx.strokeStyle=css('--blue'); ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.arc(px,py,40,Math.PI/2,Math.PI/2+theta2); ctx.stroke();
+    ctx.fillStyle=css('--blue'); ctx.font=`${Math.max(10,W*.026)}px ${css('--mono')}`;
+    ctx.textAlign='left'; ctx.textBaseline='top';
+    ctx.fillText('θ₂',px+42*Math.sin(theta2/2+.1),py+42*Math.cos(theta2/2+.1));
+  }
+
+  // θ₁ arc
+  ctx.strokeStyle=css('--text'); ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.arc(px,py,40,-Math.PI/2,-Math.PI/2+theta1,false); ctx.stroke();
+  ctx.fillStyle=css('--text'); ctx.font=`${Math.max(10,W*.026)}px ${css('--mono')}`;
+  ctx.textAlign='right'; ctx.textBaseline='bottom';
+  ctx.fillText('θ₁',px-44*Math.sin(theta1/2+.1)+2,py-44*Math.cos(theta1/2+.1)+2);
+
+  // Milieu labels
+  ctx.fillStyle=css('--muted'); ctx.font=`${Math.max(10,W*.025)}px ${css('--sans')}`;
+  ctx.textAlign='left'; ctx.textBaseline='top';
+  ctx.fillText(`n₁ = ${n1.toFixed(2)}`,10,8);
+  ctx.textAlign='left'; ctx.textBaseline='bottom';
+  ctx.fillText(`n₂ = ${n2.toFixed(2)}`,10,H-6);
+
+  // Critical angle line
+  if(n1<n2){
+    const tCrit=Math.asin(n1/n2);
+    const cx2=px+rayLen*Math.sin(tCrit);
+    const cy2=py-rayLen*Math.cos(tCrit);
+    ctx.strokeStyle=css('--coral'); ctx.lineWidth=1; ctx.setLineDash([3,3]);
+    ctx.globalAlpha=0.5;
+    ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(cx2,cy2); ctx.stroke();
+    ctx.globalAlpha=1; ctx.setLineDash([]);
+  }
+
+  updateInfo(tir,theta2,sinT2);
+}
+
+function rgba(r,g,b,a){return `rgba(${r},${g},${b},${a})`;}
+
+function updateInfo(tir,theta2,sinT2){
+  const T1deg=(theta1*180/Math.PI).toFixed(1);
+  const T2deg=tir?'—':(theta2*180/Math.PI).toFixed(1)+'°';
+  const hasCrit=n2>n1;
+  const critDeg=hasCrit?'—':(Math.asin(n1/n2)*180/Math.PI).toFixed(1)+'°';
+  const lhs=(n1*Math.sin(theta1)).toFixed(4);
+  const rhs=tir?'—':(n2*Math.sin(theta2)).toFixed(4);
+
+  document.getElementById('formula').innerHTML=
+    `<span>${n1.toFixed(2)}</span>·sin(${T1deg}°) = <span>${n2.toFixed(2)}</span>·sin(θ₂)&nbsp;&nbsp;→&nbsp;&nbsp;${lhs} = ${tir?'∞ (TIR)':rhs}`;
+  document.getElementById('dT1').textContent=T1deg+'°';
+  document.getElementById('dT2').textContent=T2deg;
+  document.getElementById('dTcrit').textContent=critDeg;
+  document.getElementById('dLHS').textContent=lhs;
+  document.getElementById('dRHS').textContent=rhs;
+  document.getElementById('dState').textContent=tir?'Réflexion totale':'Réfraction';
+  document.getElementById('dState').style.color=tir?css('--coral'):css('--green');
+  document.getElementById('tirAlert').classList.toggle('show',tir);
+}
+
+canvas.addEventListener('mousemove',function(e){
+  const rect=canvas.getBoundingClientRect();
+  const mx=(e.clientX-rect.left)*(W/rect.width)-W/2;
+  const my=H/2-(e.clientY-rect.top)*(H/rect.height);
+  if(my>0){
+    theta1=Math.min(Math.atan2(Math.abs(mx),Math.abs(my)),89*Math.PI/180);
+    document.getElementById('sTheta').value=Math.round(theta1*180/Math.PI);
+    document.getElementById('vTheta').textContent=Math.round(theta1*180/Math.PI)+'°';
+    draw();
+  }
+});
+
+document.getElementById('sTheta').addEventListener('input',function(){theta1=+this.value*Math.PI/180;document.getElementById('vTheta').textContent=this.value+'°';draw();});
+document.getElementById('sN1').addEventListener('input',function(){n1=+this.value;document.getElementById('vN1').textContent=n1.toFixed(2);draw();});
+document.getElementById('sN2').addEventListener('input',function(){n2=+this.value;document.getElementById('vN2').textContent=n2.toFixed(2);draw();});
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
+window.addEventListener('resize',resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Pendule simple animé — T=2π√(L/g), graphe θ(t) et comparaison de deux pendules.">
+  <title>Pendule simple — Labo Maths &amp; Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:720px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:14px}
+    .top-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+    @media(max-width:500px){.top-row{grid-template-columns:1fr}}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--border)}
+    .controls{margin-top:14px;display:flex;flex-direction:column;gap:11px}
+    .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    label{font-family:var(--mono);font-size:.82rem;min-width:130px;color:var(--muted)}
+    input[type=range]{flex:1;min-width:80px;accent-color:var(--green);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.82rem;min-width:55px;text-align:right}
+    .btn-row{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+    .btn{padding:7px 18px;border:none;border-radius:8px;font-family:var(--sans);font-size:.88rem;cursor:pointer;transition:opacity .15s}
+    .btn-play{background:var(--green);color:#fff}
+    .btn-tog{background:var(--bg2);color:var(--text);border:1px solid var(--border)}
+    .btn-tog.on{background:var(--violet);color:#fff;border-color:var(--violet)}
+    .btn:hover{opacity:.85}
+    .info{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--bg2);border-radius:8px;padding:12px;text-align:center}
+    .info-item .lbl{font-size:.7rem;color:var(--muted);margin-bottom:2px}
+    .info-item .v{font-family:var(--mono);font-size:.88rem;font-weight:bold}
+    .p2-controls{display:none;flex-direction:column;gap:10px;padding:12px;background:var(--bg2);border-radius:8px;margin-top:10px}
+    .p2-controls.show{display:flex}
+    .p2-label{font-size:.78rem;color:var(--violet);font-family:var(--mono);margin-bottom:4px}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Pendule simple</h1>
+  <div class="formula-box">\[ T = 2\pi\sqrt{\dfrac{L}{g}} \]</div>
+  <div class="top-row">
+    <div>
+      <canvas id="cPend" role="img" aria-label="Animation du pendule"></canvas>
+    </div>
+    <div>
+      <canvas id="cGraph" role="img" aria-label="Graphe θ(t) de l'oscillation du pendule"></canvas>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-play" id="btnPlay">▶ Démarrer</button>
+    <button class="btn btn-tog" id="btnComp" aria-pressed="false">+ Comparer 2 pendules</button>
+  </div>
+  <div class="controls">
+    <div class="row"><label for="sL">Longueur L (m) =</label>
+      <input type="range" id="sL" min="0.1" max="3" step="0.05" value="1" aria-label="Longueur du pendule 1">
+      <span class="val" id="vL">1.00 m</span></div>
+    <div class="row"><label for="sT0">Angle θ₀ (°) =</label>
+      <input type="range" id="sT0" min="5" max="45" step="1" value="20" aria-label="Angle initial du pendule 1">
+      <span class="val" id="vT0">20°</span></div>
+  </div>
+  <div class="p2-controls" id="p2ctrl">
+    <div class="p2-label">Pendule 2 (violet)</div>
+    <div class="row"><label for="sL2">Longueur L₂ (m) =</label>
+      <input type="range" id="sL2" min="0.1" max="3" step="0.05" value="2" aria-label="Longueur du pendule 2">
+      <span class="val" id="vL2">2.00 m</span></div>
+    <div class="row"><label for="sT02">Angle θ₀₂ (°) =</label>
+      <input type="range" id="sT02" min="5" max="45" step="1" value="20" aria-label="Angle initial du pendule 2">
+      <span class="val" id="vT02">20°</span></div>
+  </div>
+  <div class="info">
+    <div class="info-item"><div class="lbl">Période T₁</div><div class="v" style="color:var(--green)" id="iT1">—</div></div>
+    <div class="info-item"><div class="lbl">Fréquence f₁</div><div class="v" id="iF1">—</div></div>
+    <div class="info-item"><div class="lbl">Période T₂</div><div class="v" style="color:var(--violet)" id="iT2" >—</div></div>
+  </div>
+</div>
+<script>
+const G=9.81;
+let L1=1,th0_1=20*Math.PI/180,L2=2,th0_2=20*Math.PI/180;
+let running=false,rafId,elapsed=0,lastTS=null,showP2=false;
+
+const cPend=document.getElementById('cPend');
+const cGraph=document.getElementById('cGraph');
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function period(L){return 2*Math.PI*Math.sqrt(L/G);}
+function theta(t,L,th0){return th0*Math.cos(2*Math.PI*t/period(L));}
+
+function setupSizes(){
+  const w=cPend.parentElement.clientWidth||200;
+  cPend.width=w; cPend.height=w;
+  cGraph.width=cGraph.parentElement.clientWidth||200;
+  cGraph.height=cGraph.parentElement.clientWidth||200;
+}
+
+function drawPendulum(ctx,W,H,t){
+  ctx.fillStyle=css('--bg'); ctx.fillRect(0,0,W,H);
+  const pivot={x:W/2,y:H*0.12};
+  const maxL=Math.max(L1,showP2?L2:0);
+  const scale=H*0.75/maxL;
+
+  // Ceiling bar
+  ctx.fillStyle=css('--muted');
+  ctx.fillRect(pivot.x-30,pivot.y-6,60,6);
+
+  function drawSinglePend(L,th,color){
+    const ang=theta(t,L,th);
+    const bx=pivot.x+Math.sin(ang)*L*scale;
+    const by=pivot.y+Math.cos(ang)*L*scale;
+    ctx.strokeStyle=css('--border'); ctx.lineWidth=1.5; ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(pivot.x,pivot.y);ctx.lineTo(bx,by);ctx.stroke();
+    ctx.fillStyle=color; ctx.strokeStyle=color; ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(pivot.x,pivot.y);ctx.lineTo(bx,by);ctx.stroke();
+    const r=Math.max(8,W*.04);
+    ctx.beginPath();ctx.arc(bx,by,r,0,Math.PI*2);ctx.fill();
+    // Equilibrium line
+    ctx.strokeStyle=css('--border'); ctx.lineWidth=1; ctx.setLineDash([3,3]);
+    ctx.beginPath();ctx.moveTo(pivot.x,pivot.y);ctx.lineTo(pivot.x,pivot.y+L*scale);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  if(showP2) drawSinglePend(L2,th0_2,css('--violet'));
+  drawSinglePend(L1,th0_1,css('--green'));
+  ctx.fillStyle=css('--text');
+  ctx.beginPath();ctx.arc(pivot.x,pivot.y,5,0,Math.PI*2);ctx.fill();
+}
+
+function drawGraph(ctx,W,H,t){
+  ctx.fillStyle=css('--bg'); ctx.fillRect(0,0,W,H);
+  const pad={l:8,r:8,t:12,b:24};
+  const T1=period(L1);
+  const displayTime=Math.max(T1*2.5, showP2?period(L2)*2.5:0);
+  
+  const maxL=Math.max(L1,showP2?L2:0);
+  const scale=H*0.75/maxL;
+
+  const toY=t2=>pad.t+t2/displayTime*(H-pad.t-pad.b);
+  const toX=(ang,L)=>W/2+Math.sin(ang)*L*scale;
+
+  ctx.strokeStyle=css('--border'); ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(W/2,pad.t);ctx.lineTo(W/2,H-pad.b);ctx.stroke();
+
+  const tStart = Math.floor(t / displayTime) * displayTime;
+
+  function drawTheta(L,th0,color){
+    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.setLineDash([]);
+    ctx.beginPath(); let started=false;
+    for(let i=0;i<=200;i++){
+      const ti=tStart + displayTime*i/200;
+      const ang=theta(ti,L,th0);
+      const x=toX(ang,L), y=toY(ti - tStart);
+      started?ctx.lineTo(x,y):(ctx.moveTo(x,y),started=true);
+    }
+    ctx.stroke();
+    // Current point
+    const curAng=theta(t,L,th0);
+    ctx.fillStyle=color;
+    ctx.beginPath();ctx.arc(toX(curAng,L),toY(t - tStart),4,0,Math.PI*2);ctx.fill();
+  }
+
+  if(showP2) drawTheta(L2,th0_2,css('--violet'));
+  drawTheta(L1,th0_1,css('--green'));
+
+  ctx.fillStyle=css('--muted'); ctx.font=`${Math.max(8,W*.025)}px ${css('--mono')}`;
+  ctx.textAlign='left'; ctx.textBaseline='top';
+  ctx.fillText('x(t)',W/2+4,pad.t);
+  ctx.textAlign='right'; 
+  ctx.fillText(tStart.toFixed(1)+'s',W/2-4,pad.t);
+  ctx.textAlign='center'; 
+  ctx.fillText((tStart + displayTime).toFixed(1)+'s',W/2,H-pad.b+4);
+}
+
+function drawAll(t2){
+  const ctx1=cPend.getContext('2d'), ctx2=cGraph.getContext('2d');
+  drawPendulum(ctx1,cPend.width,cPend.height,t2);
+  drawGraph(ctx2,cGraph.width,cGraph.height,t2);
+  updateInfo();
+}
+
+function updateInfo(){
+  const T1=period(L1), T2=period(L2);
+  document.getElementById('iT1').textContent=T1.toFixed(3)+' s';
+  document.getElementById('iF1').textContent=(1/T1).toFixed(3)+' Hz';
+  document.getElementById('iT2').textContent=showP2?T2.toFixed(3)+' s':'—';
+}
+
+function loop(ts){
+  if(!lastTS) lastTS=ts;
+  elapsed+=(ts-lastTS)/1000; lastTS=ts;
+  drawAll(elapsed);
+  if(running) rafId=requestAnimationFrame(loop);
+}
+
+document.getElementById('btnPlay').addEventListener('click',function(){
+  if(running){running=false;cancelAnimationFrame(rafId);this.textContent='▶ Démarrer';lastTS=null;}
+  else{running=true;this.textContent='⏸ Pause';rafId=requestAnimationFrame(loop);}
+});
+document.getElementById('btnComp').addEventListener('click',function(){
+  showP2=!showP2; this.classList.toggle('on',showP2); this.setAttribute('aria-pressed',showP2);
+  document.getElementById('p2ctrl').classList.toggle('show',showP2);
+  drawAll(elapsed);
+});
+document.getElementById('sL').addEventListener('input',function(){L1=+this.value;document.getElementById('vL').textContent=L1.toFixed(2)+' m';drawAll(elapsed);});
+document.getElementById('sT0').addEventListener('input',function(){th0_1=+this.value*Math.PI/180;document.getElementById('vT0').textContent=this.value+'°';drawAll(elapsed);});
+document.getElementById('sL2').addEventListener('input',function(){L2=+this.value;document.getElementById('vL2').textContent=L2.toFixed(2)+' m';drawAll(elapsed);});
+document.getElementById('sT02').addEventListener('input',function(){th0_2=+this.value*Math.PI/180;document.getElementById('vT02').textContent=this.value+'°';drawAll(elapsed);});
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>drawAll(elapsed));
+window.addEventListener('resize',()=>{setupSizes();drawAll(elapsed);});
+setupSizes(); drawAll(0);
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

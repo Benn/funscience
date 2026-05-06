@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Suites arithmétiques et géométriques — escalier, barres, somme et convergence.">
+  <title>Suites numériques — Labo Maths &amp; Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:680px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:14px}
+    .type-btns{display:flex;gap:8px;margin-bottom:14px}
+    .type-btn{padding:7px 20px;border:1px solid var(--border);border-radius:20px;
+      background:transparent;color:var(--muted);font-family:var(--sans);font-size:.88rem;cursor:pointer;transition:all .15s}
+    .type-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
+    .canvas-wrap{width:100%;max-width:560px;margin:0 auto}
+    canvas{display:block;width:100%;height:auto;border-radius:8px}
+    .controls{margin-top:16px;display:flex;flex-direction:column;gap:11px}
+    .row{display:flex;align-items:center;gap:10px}
+    label{font-family:var(--mono);font-size:.83rem;min-width:130px;color:var(--muted)}
+    input[type=range]{flex:1;accent-color:var(--green);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.83rem;min-width:50px;text-align:right}
+    .info{margin-top:14px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;
+      background:var(--bg2);border-radius:8px;padding:14px}
+    .info-item .lbl{font-size:.72rem;color:var(--muted);margin-bottom:2px}
+    .info-item .v{font-family:var(--mono);font-size:.88rem}
+    .view-btns{display:flex;gap:6px;margin-top:10px}
+    .view-btn{padding:5px 13px;border:1px solid var(--border);border-radius:14px;
+      background:transparent;color:var(--muted);font-family:var(--mono);font-size:.78rem;cursor:pointer;transition:all .15s}
+    .view-btn.active{background:var(--violet);color:#fff;border-color:var(--violet)}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Suites numériques</h1>
+  <div class="formula-box">\[ u_n = u_0 + n\,r \;\text{(arith.)} \qquad u_n = u_0 \cdot q^{\,n} \;\text{(geom.)} \]</div>
+  <div class="type-btns">
+    <button class="type-btn active" id="btnArith" aria-pressed="true">Arithmétique</button>
+    <button class="type-btn" id="btnGeo" aria-pressed="false">Géométrique</button>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Représentation graphique de la suite numérique"></canvas>
+  </div>
+  <div class="view-btns">
+    <button class="view-btn active" id="vBars" aria-pressed="true">Barres</button>
+    <button class="view-btn" id="vStair" aria-pressed="false">Escalier</button>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sU0">u₀ =</label>
+      <input type="range" id="sU0" min="-10" max="10" step="0.5" value="1" aria-label="Terme initial u0">
+      <span class="val" id="vU0">1.0</span>
+    </div>
+    <div class="row">
+      <label for="sR" id="labelR">Raison r =</label>
+      <input type="range" id="sR" min="-5" max="5" step="0.1" value="2" aria-label="Raison de la suite">
+      <span class="val" id="vR">2.0</span>
+    </div>
+    <div class="row">
+      <label for="sN">N (termes) =</label>
+      <input type="range" id="sN" min="5" max="30" step="1" value="10" aria-label="Nombre de termes">
+      <span class="val" id="vN">10</span>
+    </div>
+  </div>
+  <div class="info">
+    <div class="info-item"><div class="lbl">Formule</div><div class="v" id="iFormule">uₙ = 1 + 2n</div></div>
+    <div class="info-item"><div class="lbl">u_N</div><div class="v" id="iUN">—</div></div>
+    <div class="info-item"><div class="lbl">Somme S_N</div><div class="v" id="iSum">—</div></div>
+    <div class="info-item"><div class="lbl">Convergence</div><div class="v" id="iConv">—</div></div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+let type='arith', view='bars', u0=1, r=2, N=10;
+let W, H;
+
+function resize() {
+  const w = Math.min(canvas.parentElement.clientWidth, 560);
+  canvas.width  = w;
+  canvas.height = Math.round(w * 0.55);
+  W = canvas.width; H = canvas.height; draw();
+}
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function getTerms() {
+  const terms = [];
+  for (let n=0; n<N; n++) {
+    terms.push(type==='arith' ? u0 + r*n : u0 * Math.pow(r,n));
+  }
+  return terms;
+}
+
+function drawBars(terms) {
+  const pad = { l:40, r:12, t:16, b:32 };
+  const cW = W - pad.l - pad.r;
+  const cH = H - pad.t - pad.b;
+  const max = Math.max(...terms.map(Math.abs), 1);
+  const base = pad.t + cH * (max / (2*max));
+  const barW = Math.max(2, cW/N - 2);
+
+  ctx.strokeStyle=css('--border'); ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,base); ctx.lineTo(W-pad.r,base); ctx.stroke();
+
+  terms.forEach((v,i) => {
+    const x = pad.l + (i+.5)*(cW/N);
+    const h = (Math.abs(v)/(2*max))*cH;
+    ctx.fillStyle = v >= 0 ? css('--green') : css('--coral');
+    ctx.globalAlpha = 0.75;
+    ctx.fillRect(x-barW/2, v>=0 ? base-h : base, barW, h);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = v >= 0 ? css('--green') : css('--coral');
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x-barW/2, v>=0 ? base-h : base, barW, h);
+    if (barW > 14) {
+      ctx.fillStyle=css('--text'); ctx.font=`${Math.max(8,barW*.3)}px ${css('--mono')}`;
+      ctx.textAlign='center'; ctx.textBaseline = v>=0 ? 'top' : 'bottom';
+      ctx.fillText(i, x, base + (v>=0?3:-3));
+    }
+  });
+  // Y axis
+  ctx.strokeStyle=css('--text'); ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,H-pad.b); ctx.stroke();
+  ctx.fillStyle=css('--muted'); ctx.font=`${Math.max(9,W*.022)}px ${css('--mono')}`;
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  [max, 0, -max].forEach(v => {
+    const y = base - (v/(2*max))*cH;
+    ctx.fillText(v.toFixed(1), pad.l-4, y);
+    ctx.beginPath(); ctx.moveTo(pad.l-3,y); ctx.lineTo(pad.l,y); ctx.stroke();
+  });
+}
+
+function drawStair(terms) {
+  const pad = { l:44, r:12, t:16, b:32 };
+  const cW = W - pad.l - pad.r;
+  const cH = H - pad.t - pad.b;
+  const vals = terms.map(Math.abs);
+  const maxV = Math.max(...terms, -Math.min(...terms), 1);
+  const minV = Math.min(...terms, 0);
+
+  const toX = n  => pad.l + n*(cW/(N-1));
+  const toY = v  => pad.t + cH*(1-(v-minV)/((maxV-minV)||1));
+
+  ctx.strokeStyle=css('--green'); ctx.lineWidth=2.5; ctx.setLineDash([]);
+  ctx.beginPath();
+  terms.forEach((v,i) => {
+    const x=toX(i), y=toY(v);
+    if(i===0) { ctx.moveTo(x,y); } else {
+      ctx.lineTo(x, toY(terms[i-1]));
+      ctx.lineTo(x, y);
+    }
+  });
+  ctx.stroke();
+
+  terms.forEach((v,i) => {
+    ctx.fillStyle=css('--green');
+    ctx.beginPath(); ctx.arc(toX(i),toY(v),4,0,Math.PI*2); ctx.fill();
+  });
+
+  ctx.strokeStyle=css('--border'); ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,toY(0)); ctx.lineTo(W-pad.r,toY(0)); ctx.stroke();
+  ctx.fillStyle=css('--muted'); ctx.font=`${Math.max(9,W*.022)}px ${css('--mono')}`;
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  ctx.fillText(maxV.toFixed(1), pad.l-4, pad.t);
+  ctx.fillText('0', pad.l-4, toY(0));
+  ctx.fillText('n', W-pad.r, H-pad.b+14);
+}
+
+function draw() {
+  ctx.fillStyle=css('--bg'); ctx.fillRect(0,0,W,H);
+  const terms = getTerms();
+  if (view==='bars') drawBars(terms);
+  else drawStair(terms);
+  updateInfo(terms);
+}
+
+function updateInfo(terms) {
+  const sum = terms.reduce((a,b)=>a+b,0);
+  const uN  = terms[N-1];
+  document.getElementById('iUN').textContent  = isFinite(uN)  ? uN.toFixed(3)  : '∞';
+  document.getElementById('iSum').textContent = isFinite(sum) ? sum.toFixed(3) : '∞';
+
+  let formule, conv;
+  if (type==='arith') {
+    formule = `u_n = ${u0.toFixed(1)} + ${r.toFixed(1)}·n`;
+    conv = r===0 ? 'Constante' : 'Diverge vers ' + (r>0?'+∞':'-∞');
+  } else {
+    formule = `u_n = ${u0.toFixed(1)} × ${r.toFixed(2)}ⁿ`;
+    conv = Math.abs(r)<1 ? 'Converge → 0' : Math.abs(r)===1 ? 'Constante ou alternée' : 'Diverge';
+  }
+  document.getElementById('iFormule').textContent = formule;
+  document.getElementById('iConv').textContent    = conv;
+}
+
+document.getElementById('btnArith').addEventListener('click', function() {
+  type='arith';
+  document.getElementById('btnArith').classList.add('active');
+  document.getElementById('btnGeo').classList.remove('active');
+  document.getElementById('labelR').textContent='Raison r =';
+  document.getElementById('sR').min=-5; document.getElementById('sR').max=5; document.getElementById('sR').step=0.1;
+  draw();
+});
+document.getElementById('btnGeo').addEventListener('click', function() {
+  type='geo';
+  document.getElementById('btnGeo').classList.add('active');
+  document.getElementById('btnArith').classList.remove('active');
+  document.getElementById('labelR').textContent='Raison q =';
+  document.getElementById('sR').min=-2; document.getElementById('sR').max=2; document.getElementById('sR').step=0.05;
+  draw();
+});
+document.getElementById('vBars').addEventListener('click', function() {
+  view='bars'; this.classList.add('active'); document.getElementById('vStair').classList.remove('active'); draw();
+});
+document.getElementById('vStair').addEventListener('click', function() {
+  view='stair'; this.classList.add('active'); document.getElementById('vBars').classList.remove('active'); draw();
+});
+document.getElementById('sU0').addEventListener('input', function() { u0=+this.value; document.getElementById('vU0').textContent=u0.toFixed(1); draw(); });
+document.getElementById('sR').addEventListener('input',  function() { r =+this.value; document.getElementById('vR').textContent=r.toFixed(1);  draw(); });
+document.getElementById('sN').addEventListener('input',  function() { N =+this.value; document.getElementById('vN').textContent=N;             draw(); });
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

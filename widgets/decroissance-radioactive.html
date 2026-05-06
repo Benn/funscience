@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Simulation probabiliste de la décroissance radioactive et de la demi-vie.">
+  <title>Décroissance Radioactive — Labo Maths & Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;--turquoise:#14B8A6;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:850px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:12px}
+    .canvas-wrap{width:100%;margin:0 auto;position:relative}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;background:var(--bg2)}
+    .controls{margin-top:18px;display:flex;flex-wrap:wrap;gap:12px}
+    .row{display:flex;align-items:center;gap:10px;flex:1;min-width:250px}
+    label{font-family:var(--mono);font-size:.85rem;min-width:140px;color:var(--muted)}
+    input[type=range]{flex:1;accent-color:var(--turquoise);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.85rem;min-width:44px;text-align:right}
+    .info{margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+      background:var(--bg2);border-radius:8px;padding:14px;text-align:center}
+    @media(max-width:600px){.info{grid-template-columns:repeat(2,1fr)}}
+    .info-item .lbl{font-size:.75rem;color:var(--muted);margin-bottom:4px;font-family:var(--mono)}
+    .info-item .v{font-family:var(--mono);font-size:1.2rem;font-weight:bold}
+    .btn-anim{margin-top:14px;padding:8px 20px;background:var(--turquoise);color:#fff;
+      border:none;border-radius:8px;font-family:var(--sans);font-size:.9rem;cursor:pointer;
+      transition:opacity .15s; width: 100%; font-weight:bold;}
+    .btn-anim:hover{opacity:.85}
+    @media(max-width: 600px) { .info { grid-template-columns: 1fr; } }
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+    .pedagogy{background:var(--bg2);border-left:4px solid var(--turquoise);border-radius:0 8px 8px 0;
+      padding:12px 16px;margin-top:16px;font-size:.88rem;line-height:1.7;}
+    .pedagogy b{color:var(--turquoise);}
+</style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Décroissance Radioactive & Demi-vie</h1>
+  <div class="formula-box">\[ N(t) = N_0\,e^{-\lambda t} \qquad t_{1/2} = \dfrac{\ln 2}{\lambda} \]</div>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Simulation de noyaux se désintégrant et traçage de la courbe exponentielle."></canvas>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sT">Demi-vie (T½) =</label>
+      <input type="range" id="sT" min="1" max="10" step="0.5" value="3">
+      <span class="val" id="vT">3.0 s</span>
+    </div>
+  </div>
+  <div class="info">
+    <div class="info-item">
+      <div class="lbl">Temps (t)</div>
+      <div class="v" id="iT">0.0 s</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Noyaux instables (mesurés)</div>
+      <div class="v" id="iN" style="color:var(--turquoise)">400</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Théorique N₀·e^(−λt)</div>
+      <div class="v" id="iTh" style="color:var(--blue)">400</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Noyaux stables (désintégrés)</div>
+      <div class="v" id="iD" style="color:var(--muted)">0</div>
+    </div>
+  </div>
+  <button class="btn-anim" id="btnAnim">▶ Démarrer la désintégration</button>
+  <div class="pedagogy">
+    <b>Radioactivité :</b> chaque noyau instable a, à chaque instant, une <b>probabilité λ·dt</b> de se désintégrer — indépendamment de son âge. Cette propriété individuelle et aléatoire donne, pour une grande population, une décroissance <b>exponentielle</b> prévisible.<br>
+    <b>Demi-vie T½ = ln 2 / λ :</b> temps au bout duquel la moitié des noyaux s'est désintégrée en moyenne. Réduire T½ augmente λ et accélère le processus.<br>
+    <b>À observer :</b> la courbe mesurée (trait plein) suit la théorique (pointillés) mais fluctue aléatoirement — c'est la nature <b>stochastique</b> de la radioactivité, visible pour de petits échantillons.
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+let W, H;
+const N0 = 400; // 20x20 grid
+let halfLife = 3.0; // seconds
+let lambda = Math.LN2 / halfLife;
+
+let atoms = []; // false = unstable, true = stable (decayed)
+let history = []; // stores {t, N}
+let time = 0;
+let running = false;
+let rafId;
+let lastTime = 0;
+
+function initAtoms() {
+  atoms = new Array(N0).fill(false);
+  history = [{t: 0, N: N0}];
+  time = 0;
+  lambda = Math.LN2 / halfLife;
+}
+
+function updateUI() {
+  const currentN = atoms.filter(a => !a).length;
+  document.getElementById('iT').textContent = time.toFixed(1) + ' s';
+  document.getElementById('iN').textContent = currentN;
+  document.getElementById('iTh').textContent = Math.round(N0 * Math.exp(-lambda * time));
+  document.getElementById('iD').textContent = (N0 - currentN);
+}
+
+function resize() {
+  const size = Math.min(canvas.parentElement.clientWidth, 850);
+  W = canvas.width = size;
+  H = canvas.height = size * 0.45;
+  if (!running && time === 0) {
+    initAtoms();
+    draw();
+  } else {
+    draw();
+  }
+}
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  
+  const splitX = W * 0.4; // 40% width for grid, 60% for graph
+  
+  // --- Draw Grid ---
+  const pad = 20;
+  const gridW = splitX - 2*pad;
+  const gridH = H - 2*pad;
+  // Fit 20x20 grid
+  const cols = 20, rows = 20;
+  const cellW = gridW / cols;
+  const cellH = gridH / rows;
+  const r = Math.min(cellW, cellH) * 0.35;
+  
+  const startX = pad + (gridW - cols*cellW)/2 + cellW/2;
+  const startY = pad + (gridH - rows*cellH)/2 + cellH/2;
+
+  for (let i = 0; i < N0; i++) {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const ax = startX + col * cellW;
+    const ay = startY + row * cellH;
+    
+    ctx.beginPath();
+    ctx.arc(ax, ay, r, 0, Math.PI*2);
+    // Unstable (coral), Stable (muted)
+    ctx.fillStyle = atoms[i] ? css('--muted') : css('--turquoise');
+    ctx.fill();
+  }
+  
+  // Vertical separator
+  ctx.strokeStyle = css('--border');
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(splitX, 10); ctx.lineTo(splitX, H-10); ctx.stroke();
+
+  // --- Draw Graph ---
+  const gPadX = 50;
+  const gPadY = 40;
+  const gW = W - splitX - gPadX - 20;
+  const gH = H - gPadY - 20;
+  const gx0 = splitX + gPadX;
+  const gy0 = H - gPadY;
+  
+  // Axes
+  ctx.strokeStyle = css('--text');
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx0 + gW, gy0); ctx.stroke(); // X (Time)
+  ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx0, gy0 - gH); ctx.stroke(); // Y (N)
+  
+  ctx.fillStyle = css('--text');
+  ctx.font = `12px ${css('--sans')}`;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.fillText("N₀", gx0 - 8, gy0 - gH);
+  ctx.fillText("N₀/2", gx0 - 8, gy0 - gH/2);
+  ctx.fillText("0", gx0 - 8, gy0);
+  
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText("Temps (s)", gx0 + gW/2, gy0 + 20);
+  
+  // Theoretical max time to display (e.g., 4 half-lives)
+  const maxTime = halfLife * 4;
+  const t2x = t => gx0 + (t / maxTime) * gW;
+  const n2y = n => gy0 - (n / N0) * gH;
+
+  // Theoretical curve N(t) = N0 * exp(-lambda * t)
+  ctx.strokeStyle = css('--blue');
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  for (let t = 0; t <= maxTime; t += 0.1) {
+    const n = N0 * Math.exp(-lambda * t);
+    if (t===0) ctx.moveTo(t2x(t), n2y(n));
+    else ctx.lineTo(t2x(t), n2y(n));
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Draw half-life marker
+  const hx = t2x(halfLife);
+  ctx.strokeStyle = css('--blue') + '44';
+  ctx.beginPath(); ctx.moveTo(hx, gy0); ctx.lineTo(hx, n2y(N0/2)); ctx.lineTo(gx0, n2y(N0/2)); ctx.stroke();
+  ctx.fillStyle = css('--blue');
+  ctx.fillText("T½", hx, gy0 + 5);
+
+  // Simulated curve
+  if (history.length > 0) {
+    ctx.strokeStyle = css('--turquoise');
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(t2x(history[0].t), n2y(history[0].N));
+    for (let i = 1; i < history.length; i++) {
+      ctx.lineTo(t2x(history[i].t), n2y(history[i].N));
+    }
+    ctx.stroke();
+  }
+}
+
+function loop(timestamp) {
+  if (!running) return;
+  if (lastTime === 0) lastTime = timestamp;
+  
+  const dtReal = (timestamp - lastTime) / 1000; // seconds
+  lastTime = timestamp;
+  
+  // Cap dt to prevent massive jumps if tab is inactive
+  const dt = Math.min(dtReal, 0.1);
+  time += dt;
+  
+  const pDecay = 1 - Math.exp(-lambda * dt);
+  let currentN = 0;
+  
+  for (let i = 0; i < N0; i++) {
+    if (!atoms[i]) {
+      if (Math.random() < pDecay) {
+        atoms[i] = true; // Decayed!
+      } else {
+        currentN++;
+      }
+    }
+  }
+  
+  history.push({t: time, N: currentN});
+  
+  updateUI();
+  draw();
+  
+  // Stop after 4 half-lives or all decayed
+  if (time > halfLife * 4 || currentN === 0) {
+    running = false;
+    document.getElementById('btnAnim').textContent = '🔄 Recommencer';
+  } else {
+    rafId = requestAnimationFrame(loop);
+  }
+}
+
+document.getElementById('btnAnim').addEventListener('click', function() {
+  if (running) {
+    running = false;
+    cancelAnimationFrame(rafId);
+    this.textContent = '▶ Reprendre';
+  } else {
+    if (time >= halfLife * 4 || atoms.filter(a => !a).length === 0) {
+      initAtoms();
+    }
+    running = true;
+    lastTime = 0;
+    this.textContent = '⏸ Pause';
+    requestAnimationFrame(loop);
+  }
+});
+
+document.getElementById('sT').addEventListener('input', function() {
+  halfLife = +this.value; 
+  document.getElementById('vT').textContent = halfLife.toFixed(1) + ' s';
+  if (!running && time === 0) {
+    lambda = Math.LN2 / halfLife;
+    draw();
+  }
+});
+
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+initAtoms();
+updateUI();
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

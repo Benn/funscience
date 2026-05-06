@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Régression linéaire interactive — cliquez pour ajouter des points, droite des moindres carrés en temps réel.">
+  <title>Régression linéaire — Labo Maths &amp; Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:680px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:8px}
+    .hint{font-size:.82rem;color:var(--muted);margin-bottom:12px}
+    .canvas-wrap{width:100%;max-width:560px;margin:0 auto;position:relative}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--border);cursor:crosshair}
+    .btn-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+    .btn{padding:7px 16px;border:1px solid var(--border);border-radius:8px;
+      background:transparent;color:var(--muted);font-family:var(--sans);font-size:.85rem;cursor:pointer;transition:all .15s}
+    .btn:hover{background:var(--bg2);color:var(--text)}
+    .btn-clear{border-color:var(--coral);color:var(--coral)}
+    .btn-clear:hover{background:rgba(216,90,48,.08)}
+    .btn-tog.on{background:var(--violet);color:#fff;border-color:var(--violet)}
+    .info{margin-top:14px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;
+      background:var(--bg2);border-radius:8px;padding:14px}
+    .info-item .lbl{font-size:.72rem;color:var(--muted);margin-bottom:2px}
+    .info-item .v{font-family:var(--mono);font-size:.92rem;font-weight:bold}
+    .r-bar-wrap{margin-top:4px;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+    .r-bar{height:100%;background:var(--green);border-radius:3px;transition:width .3s}
+    .n-label{font-family:var(--mono);font-size:.8rem;color:var(--muted);margin-top:8px;text-align:center}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Régression linéaire</h1>
+  <p class="hint">Cliquez sur le graphe pour ajouter un point. Clic droit ou double-clic pour supprimer.</p>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Nuage de points avec droite de régression des moindres carrés"></canvas>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-tog" id="btnResiduals" aria-pressed="false">Afficher résidus</button>
+    <button class="btn btn-tog" id="btnCI"        aria-pressed="false">Intervalle de confiance</button>
+    <button class="btn btn-clear" id="btnClear">Effacer tout</button>
+  </div>
+  <div class="info">
+    <div class="info-item"><div class="lbl">Équation</div><div class="v" id="iEq">—</div></div>
+    <div class="info-item"><div class="lbl">Corrélation r</div><div class="v" id="iR">—</div></div>
+    <div class="info-item">
+      <div class="lbl">Coefficient r²</div>
+      <div class="v" id="iR2">—</div>
+      <div class="r-bar-wrap"><div class="r-bar" id="rBar" style="width:0%"></div></div>
+    </div>
+    <div class="info-item"><div class="lbl">Points N</div><div class="v" id="iN">0</div></div>
+  </div>
+</div>
+<script>
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+let W,H,points=[],showResiduals=false,showCI=false;
+const PAD={l:44,r:16,t:16,b:36};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function resize(){
+  const w=Math.min(canvas.parentElement.clientWidth,560);
+  canvas.width=w; canvas.height=Math.round(w*.72);
+  W=canvas.width; H=canvas.height; draw();
+}
+
+function toCanvasX(x){return PAD.l+(x-xMin())/(xMax()-xMin()+.001)*(W-PAD.l-PAD.r);}
+function toCanvasY(y){return H-PAD.b-(y-yMin())/(yMax()-yMin()+.001)*(H-PAD.t-PAD.b);}
+function fromCanvasX(px){return xMin()+(px-PAD.l)/(W-PAD.l-PAD.r)*(xMax()-xMin()+.001);}
+function fromCanvasY(py){return yMin()+(H-PAD.b-py)/(H-PAD.t-PAD.b)*(yMax()-yMin()+.001);}
+
+function xMin(){if(!points.length)return 0; const mn=Math.min(...points.map(p=>p.x)); return mn-Math.max(1,(Math.max(...points.map(p=>p.x))-mn)*.15);}
+function xMax(){if(!points.length)return 10; const mx=Math.max(...points.map(p=>p.x)); const mn=Math.min(...points.map(p=>p.x)); return mx+Math.max(1,(mx-mn)*.15);}
+function yMin(){if(!points.length)return 0; const mn=Math.min(...points.map(p=>p.y)); return mn-Math.max(1,(Math.max(...points.map(p=>p.y))-mn)*.15);}
+function yMax(){if(!points.length)return 10; const mx=Math.max(...points.map(p=>p.y)); const mn=Math.min(...points.map(p=>p.y)); return mx+Math.max(1,(mx-mn)*.15);}
+
+function regression(){
+  const n=points.length;
+  if(n<2) return null;
+  const xs=points.map(p=>p.x), ys=points.map(p=>p.y);
+  const xbar=xs.reduce((a,b)=>a+b,0)/n;
+  const ybar=ys.reduce((a,b)=>a+b,0)/n;
+  const Sxx=xs.reduce((s,x)=>s+(x-xbar)**2,0);
+  const Sxy=xs.reduce((s,x,i)=>s+(x-xbar)*(ys[i]-ybar),0);
+  const Syy=ys.reduce((s,y)=>s+(y-ybar)**2,0);
+  if(Sxx===0) return null;
+  const a=Sxy/Sxx, b=ybar-a*xbar;
+  const r=Sxy/Math.sqrt(Sxx*Syy||1);
+  return {a,b,r,xbar,ybar,Sxx,n};
+}
+
+function drawGrid(){
+  ctx.strokeStyle=css('--border'); ctx.lineWidth=1;
+  const xSteps=6, ySteps=5;
+  const x0=xMin(),x1=xMax(),y0=yMin(),y1=yMax();
+  for(let i=0;i<=xSteps;i++){
+    const x=x0+i*(x1-x0)/xSteps;
+    const px=toCanvasX(x);
+    ctx.beginPath();ctx.moveTo(px,PAD.t);ctx.lineTo(px,H-PAD.b);ctx.stroke();
+    ctx.fillStyle=css('--muted');ctx.font=`${Math.max(9,W*.02)}px ${css('--mono')}`;
+    ctx.textAlign='center';ctx.textBaseline='top';
+    ctx.fillText(x.toFixed(1),px,H-PAD.b+4);
+  }
+  for(let i=0;i<=ySteps;i++){
+    const y=y0+i*(y1-y0)/ySteps;
+    const py=toCanvasY(y);
+    ctx.beginPath();ctx.moveTo(PAD.l,py);ctx.lineTo(W-PAD.r,py);ctx.stroke();
+    ctx.fillStyle=css('--muted');ctx.font=`${Math.max(9,W*.02)}px ${css('--mono')}`;
+    ctx.textAlign='right';ctx.textBaseline='middle';
+    ctx.fillText(y.toFixed(1),PAD.l-4,py);
+  }
+}
+
+function drawRegLine(reg){
+  const x0=xMin(),x1=xMax();
+  const y0=reg.a*x0+reg.b, y1=reg.a*x1+reg.b;
+  ctx.strokeStyle=css('--green'); ctx.lineWidth=2.5; ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(toCanvasX(x0),toCanvasY(y0));ctx.lineTo(toCanvasX(x1),toCanvasY(y1));ctx.stroke();
+
+  if(showCI&&reg.n>2){
+    const se=points.reduce((s,p)=>{const yh=reg.a*p.x+reg.b;return s+(p.y-yh)**2;},0)/(reg.n-2);
+    ctx.fillStyle=css('--green'); ctx.globalAlpha=.1;
+    ctx.beginPath();
+    const steps=60;
+    for(let i=0;i<=steps;i++){
+      const x=x0+i*(x1-x0)/steps;
+      const delta=1.96*Math.sqrt(se*(1/reg.n+(x-reg.xbar)**2/reg.Sxx));
+      i===0?ctx.moveTo(toCanvasX(x),toCanvasY(reg.a*x+reg.b+delta)):ctx.lineTo(toCanvasX(x),toCanvasY(reg.a*x+reg.b+delta));
+    }
+    for(let i=steps;i>=0;i--){
+      const x=x0+i*(x1-x0)/steps;
+      const delta=1.96*Math.sqrt(se*(1/reg.n+(x-reg.xbar)**2/reg.Sxx));
+      ctx.lineTo(toCanvasX(x),toCanvasY(reg.a*x+reg.b-delta));
+    }
+    ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+  }
+}
+
+function drawResiduals(reg){
+  ctx.strokeStyle=css('--coral'); ctx.lineWidth=1.5; ctx.setLineDash([3,3]);
+  points.forEach(p=>{
+    const yh=reg.a*p.x+reg.b;
+    ctx.beginPath();ctx.moveTo(toCanvasX(p.x),toCanvasY(p.y));ctx.lineTo(toCanvasX(p.x),toCanvasY(yh));ctx.stroke();
+  });
+  ctx.setLineDash([]);
+}
+
+function drawPoints(){
+  points.forEach(p=>{
+    ctx.fillStyle=css('--blue');
+    ctx.beginPath();ctx.arc(toCanvasX(p.x),toCanvasY(p.y),5,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=css('--bg');ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(toCanvasX(p.x),toCanvasY(p.y),5,0,Math.PI*2);ctx.stroke();
+  });
+}
+
+function draw(){
+  ctx.fillStyle=css('--bg');ctx.fillRect(0,0,W,H);
+  if(!points.length){
+    ctx.fillStyle=css('--muted');ctx.font=`${Math.max(13,W*.03)}px ${css('--sans')}`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('Cliquez pour ajouter des points',W/2,H/2);
+    updateInfo(null);return;
+  }
+  drawGrid();
+  const reg=regression();
+  if(reg){
+    if(showResiduals) drawResiduals(reg);
+    drawRegLine(reg);
+  }
+  drawPoints();
+  updateInfo(reg);
+}
+
+function updateInfo(reg){
+  if(!reg||points.length<2){
+    ['iEq','iR','iR2','iN'].forEach(id=>document.getElementById(id).textContent=id==='iN'?points.length:'—');
+    document.getElementById('rBar').style.width='0%';
+    return;
+  }
+  const sign=reg.b>=0?'+':'−';
+  document.getElementById('iEq').textContent=`ŷ = ${reg.a.toFixed(3)}x ${sign} ${Math.abs(reg.b).toFixed(3)}`;
+  document.getElementById('iR').textContent=reg.r.toFixed(4);
+  const r2=(reg.r**2*100).toFixed(2);
+  document.getElementById('iR2').textContent=r2+'%';
+  document.getElementById('rBar').style.width=r2+'%';
+  document.getElementById('rBar').style.background=reg.r**2>.8?css('--green'):reg.r**2>.5?css('--amber'):css('--coral');
+  document.getElementById('iN').textContent=points.length;
+}
+
+function hitTest(px,py){
+  return points.findIndex(p=>{
+    const dx=toCanvasX(p.x)-px, dy=toCanvasY(p.y)-py;
+    return Math.sqrt(dx*dx+dy*dy)<12;
+  });
+}
+
+canvas.addEventListener('click',function(e){
+  e.preventDefault();
+  const rect=canvas.getBoundingClientRect();
+  const mx=(e.clientX-rect.left)*(W/rect.width);
+  const my=(e.clientY-rect.top)*(H/rect.height);
+  if(mx<PAD.l||mx>W-PAD.r||my<PAD.t||my>H-PAD.b) return;
+  const hit=hitTest(mx,my);
+  if(hit>=0){points.splice(hit,1);}
+  else{points.push({x:fromCanvasX(mx),y:fromCanvasY(my)});}
+  draw();
+});
+canvas.addEventListener('contextmenu',function(e){
+  e.preventDefault();
+  const rect=canvas.getBoundingClientRect();
+  const mx=(e.clientX-rect.left)*(W/rect.width);
+  const my=(e.clientY-rect.top)*(H/rect.height);
+  const hit=hitTest(mx,my);
+  if(hit>=0){points.splice(hit,1);draw();}
+});
+canvas.addEventListener('dblclick',function(e){
+  e.preventDefault();
+  const rect=canvas.getBoundingClientRect();
+  const mx=(e.clientX-rect.left)*(W/rect.width);
+  const my=(e.clientY-rect.top)*(H/rect.height);
+  const hit=hitTest(mx,my);
+  if(hit>=0){points.splice(hit,1);draw();}
+});
+
+document.getElementById('btnResiduals').addEventListener('click',function(){
+  showResiduals=!showResiduals;
+  this.classList.toggle('on',showResiduals);
+  this.setAttribute('aria-pressed',showResiduals);
+  draw();
+});
+document.getElementById('btnCI').addEventListener('click',function(){
+  showCI=!showCI;
+  this.classList.toggle('on',showCI);
+  this.setAttribute('aria-pressed',showCI);
+  draw();
+});
+document.getElementById('btnClear').addEventListener('click',function(){points=[];draw();});
+
+// Add some demo points
+[{x:1,y:2.1},{x:2,y:3.9},{x:3,y:5.8},{x:4,y:8.2},{x:5,y:9.5},{x:6,y:11.9},{x:7,y:13.1}]
+  .forEach(p=>points.push(p));
+
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
+window.addEventListener('resize',resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

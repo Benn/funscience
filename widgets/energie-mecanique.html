@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Conservation de l'énergie mécanique sur une piste en U (cinétique et potentielle).">
+  <title>Énergie Mécanique — Labo Maths & Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;--turquoise:#14B8A6;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:800px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:12px}
+    .canvas-wrap{width:100%;margin:0 auto;position:relative}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;background:var(--bg2)}
+    .controls{margin-top:18px;display:flex;flex-wrap:wrap;gap:12px}
+    .row{display:flex;align-items:center;gap:10px;flex:1;min-width:250px}
+    label{font-family:var(--mono);font-size:.85rem;min-width:140px;color:var(--muted)}
+    input[type=range]{flex:1;accent-color:var(--green);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.85rem;min-width:44px;text-align:right}
+    .btn-anim{margin-top:14px;padding:8px 20px;background:var(--green);color:#fff;
+      border:none;border-radius:8px;font-family:var(--sans);font-size:.9rem;cursor:pointer;
+      transition:opacity .15s; width: 100%; font-weight:bold;}
+    .btn-anim:hover{opacity:.85}
+    .legends{display:flex;justify-content:center;gap:20px;margin-top:10px;font-family:var(--mono);font-size:.85rem;}
+    .dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:middle;}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+    .evals{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+      background:var(--bg2);border-radius:8px;padding:12px;text-align:center}
+    .evals .lbl{font-size:.72rem;color:var(--muted);margin-bottom:3px;font-family:var(--mono)}
+    .evals .v{font-family:var(--mono);font-size:1rem;font-weight:bold}
+    .pedagogy{background:var(--bg2);border-left:4px solid var(--green);border-radius:0 8px 8px 0;
+      padding:12px 16px;margin-top:12px;font-size:.88rem;line-height:1.7;}
+    .pedagogy b{color:var(--green);}
+</style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Conservation de l'Énergie Mécanique (Em = Ep + Ec)</h1>
+  <div class="formula-box">\[ E_m = E_c + E_p = \tfrac{1}{2}mv^2 + mgh \]</div>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Un wagonnet roule sur une piste en forme de U. Des barres montrent le transfert entre énergie potentielle et cinétique."></canvas>
+  </div>
+  <div class="legends">
+    <div><span class="dot" style="background:var(--blue)"></span>Énergie Potentielle (Ep)</div>
+    <div><span class="dot" style="background:var(--turquoise)"></span>Énergie Cinétique (Ec)</div>
+    <div><span class="dot" style="background:transparent; border:2px solid var(--green)"></span>Énergie Mécanique totale (Em)</div>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sH">Hauteur initiale (h₀) =</label>
+      <input type="range" id="sH" min="1" max="10" step="0.5" value="8">
+      <span class="val" id="vH">8.0</span>
+    </div>
+  </div>
+  <button class="btn-anim" id="btnAnim">▶ Lâcher le wagonnet</button>
+  <div class="evals">
+    <div><div class="lbl">Ep = mgh (J, m=1 kg)</div><div class="v" id="vEp" style="color:var(--blue)">—</div></div>
+    <div><div class="lbl">Ec = ½mv² (J)</div><div class="v" id="vEc" style="color:var(--turquoise)">—</div></div>
+    <div><div class="lbl">Em = Ep + Ec (J)</div><div class="v" id="vEm" style="color:var(--green)">—</div></div>
+  </div>
+  <div class="pedagogy">
+    <b>Conservation de l'énergie mécanique :</b> sans frottement, l'énergie mécanique totale Em = Ep + Ec reste <b>constante</b> tout au long du mouvement. Ce qui est perdu en énergie potentielle est gagné en énergie cinétique, et inversement.<br>
+    <b>En haut :</b> Ec = 0, Ep = Em (toute l'énergie est potentielle). <b>En bas :</b> Ep = 0, Ec = Em (toute l'énergie est cinétique).<br>
+    <b>À observer :</b> les barres Ep + Ec forment toujours la même hauteur — c'est la loi de conservation.
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+let W, H;
+let h0 = 8.0;
+const g = 9.81;
+
+let running = false;
+let rafId;
+
+// State
+let x = 0; // Will be set on reset
+let dir = 1;
+
+function resetSim() {
+  x = -Math.sqrt(h0 / 0.05) + 0.001; // Start slightly right to avoid v=0
+  dir = 1;
+  draw();
+}
+
+function resize() {
+  const size = Math.min(canvas.parentElement.clientWidth, 800);
+  W = canvas.width = size;
+  H = canvas.height = size * 0.55;
+  if (!running) resetSim();
+  else draw();
+}
+
+function getY(x) { return 0.05 * x * x; }
+function getYPrime(x) { return 0.1 * x; }
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  
+  // Coordinate system
+  // x from -12 to 12. y from 0 to 10.
+  const S = Math.min(W * 0.6 / 24, H * 0.8 / 10); 
+  const cx = W * 0.35; // Track centered on left side
+  const cy = H - 40;   // Ground
+  
+  const toX = lx => cx + lx * S;
+  const toY = ly => cy - ly * S;
+
+  // Draw track
+  ctx.strokeStyle = css('--text');
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  for (let lx = -14; lx <= 14; lx += 0.5) {
+    const ly = getY(lx);
+    if (lx === -14) ctx.moveTo(toX(lx), toY(ly));
+    else ctx.lineTo(toX(lx), toY(ly));
+  }
+  ctx.stroke();
+
+  // Draw wagon
+  const wx = x;
+  const wy = getY(x);
+  const ang = Math.atan(getYPrime(x));
+  
+  ctx.save();
+  ctx.translate(toX(wx), toY(wy));
+  ctx.rotate(-ang); // Canvas rotation is clockwise, math ang is counter-clockwise since Y is up
+  
+  // Cart body
+  ctx.fillStyle = css('--violet');
+  ctx.fillRect(-15, -20, 30, 15);
+  // Wheels
+  ctx.fillStyle = css('--text');
+  ctx.beginPath(); ctx.arc(-10, -5, 5, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(10, -5, 5, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  // Draw Energy Bars on the right side
+  const barBaseX = W * 0.75;
+  const barBaseY = H - 40;
+  const barMaxH = 10 * S;
+  const barW = 40;
+
+  // Ep (Potential) = y / h0 * E_total.
+  // Actually E_total proportional to h0. Let's scale bars to h0!
+  // Max possible E is when h0 = 10. So max height is 10*S.
+  const Em_h = h0 * S;
+  const Ep_h = wy * S;
+  const Ec_h = Math.max(0, Em_h - Ep_h); // Rest is kinetic
+
+  // Draw Em outline
+  ctx.strokeStyle = css('--green');
+  ctx.lineWidth = 2;
+  ctx.strokeRect(barBaseX, barBaseY - Em_h, barW*2 + 20, Em_h);
+  ctx.fillStyle = css('--green');
+  ctx.font = `bold 14px ${css('--sans')}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.fillText("Em", barBaseX + barW + 10, barBaseY - Em_h - 5);
+
+  // Draw Ep
+  ctx.fillStyle = css('--blue');
+  ctx.fillRect(barBaseX + 5, barBaseY - Ep_h, barW - 10, Ep_h);
+  ctx.fillStyle = css('--text');
+  ctx.fillText("Ep", barBaseX + barW/2, barBaseY + 20);
+
+  // Draw Ec
+  ctx.fillStyle = css('--turquoise');
+  ctx.fillRect(barBaseX + barW + 15, barBaseY - Ec_h, barW - 10, Ec_h);
+  ctx.fillStyle = css('--text');
+  ctx.fillText("Ec", barBaseX + 1.5*barW + 10, barBaseY + 20);
+
+  // Draw current height line
+  ctx.strokeStyle = css('--muted');
+  ctx.setLineDash([5, 5]);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(toX(wx), toY(wy));
+  ctx.lineTo(barBaseX, toY(wy));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Update numerical values (m=1 kg, g=9.81)
+  const Ep = wy * g;
+  const Ec = Math.max(0, h0 * g - Ep);
+  const Em = h0 * g;
+  document.getElementById('vEp').textContent = Ep.toFixed(1) + ' J';
+  document.getElementById('vEc').textContent = Ec.toFixed(1) + ' J';
+  document.getElementById('vEm').textContent = Em.toFixed(1) + ' J';
+}
+
+function loop() {
+  if (!running) return;
+  
+  const dt = 0.01;
+  const steps = 3;
+  
+  for (let s=0; s<steps; s++) {
+    const y = getY(x);
+    const yp = getYPrime(x);
+    // Speed v = sqrt(2g(h0 - y))
+    const v = Math.sqrt(2 * g * Math.max(0, h0 - y));
+    
+    // ds = sqrt(1 + yp^2) dx  => dx = ds / sqrt(1 + yp^2)
+    const dx = dir * v / Math.sqrt(1 + yp * yp) * dt;
+    x += dx;
+    
+    // Turning points
+    const x_max = Math.sqrt(h0 / 0.05);
+    if (x >= x_max) {
+      x = x_max - 0.001;
+      dir = -1;
+    } else if (x <= -x_max) {
+      x = -x_max + 0.001;
+      dir = 1;
+    }
+  }
+  
+  draw();
+  rafId = requestAnimationFrame(loop);
+}
+
+document.getElementById('btnAnim').addEventListener('click', function() {
+  if (running) {
+    running = false;
+    cancelAnimationFrame(rafId);
+    resetSim();
+    this.textContent = '▶ Lâcher le wagonnet';
+  } else {
+    resetSim();
+    running = true;
+    this.textContent = '⏹ Arrêter et Réinitialiser';
+    loop();
+  }
+});
+
+document.getElementById('sH').addEventListener('input', function() {
+  h0 = +this.value; 
+  document.getElementById('vH').textContent = h0.toFixed(1);
+  if (!running) resetSim();
+  else {
+    // If running and user lowers h0 below current y, clip
+    if (getY(x) > h0) {
+      x = dir * Math.sqrt(h0 / 0.05);
+    }
+    draw();
+  }
+});
+
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

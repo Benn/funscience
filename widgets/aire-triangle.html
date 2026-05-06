@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Démonstration visuelle de l'aire d'un triangle avec un rectangle.">
+  <title>Aire du Triangle — Labo Maths & Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:680px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:16px}
+    .canvas-wrap{width:100%;max-width:500px;margin:0 auto}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;background:var(--bg2)}
+    .controls{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+    .row{display:flex;align-items:center;gap:10px}
+    label{font-family:var(--mono);font-size:.85rem;min-width:90px;color:var(--muted)}
+    input[type=range]{flex:1;accent-color:var(--green);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.85rem;min-width:44px;text-align:right}
+    .info{margin-top:16px;background:var(--bg2);border-radius:8px;padding:14px;text-align:center;display:flex;flex-direction:column;gap:8px}
+    .info-line{font-family:var(--mono);font-size:1.05rem;font-weight:bold}
+    .btn-anim{margin-top:14px;padding:8px 20px;background:var(--green);color:#fff;
+      border:none;border-radius:8px;font-family:var(--sans);font-size:.9rem;cursor:pointer;
+      transition:opacity .15s; width: 100%; font-weight:bold;}
+    .btn-anim:hover{opacity:.85}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Aire d'un Triangle</h1>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Un triangle s'inscrit dans un rectangle. Les coins se replient pour prouver que le triangle fait la moitié du rectangle."></canvas>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sB">Base (b) =</label>
+      <input type="range" id="sB" min="2" max="10" step="0.5" value="6">
+      <span class="val" id="vB">6.0</span>
+    </div>
+    <div class="row">
+      <label for="sH">Hauteur (h) =</label>
+      <input type="range" id="sH" min="2" max="8" step="0.5" value="4">
+      <span class="val" id="vH">4.0</span>
+    </div>
+    <div class="row">
+      <label for="sX">Sommet (x) =</label>
+      <input type="range" id="sX" min="0" max="10" step="0.1" value="2">
+      <span class="val" id="vX">2.0</span>
+    </div>
+  </div>
+  <div class="info">
+    <div class="info-line" style="color:var(--amber)">
+      Aire du Rectangle = Base × Hauteur = <span id="rArea">24.00</span>
+    </div>
+    <div class="info-line" style="color:var(--green)">
+      Aire du Triangle = (Base × Hauteur) / 2 = <span id="tArea">12.00</span>
+    </div>
+    <div style="font-size: 0.85rem; color: var(--muted); margin-top: 4px; font-family: var(--sans);">
+      Le triangle occupe exactement la <b>moitié</b> du rectangle qui l'entoure. 
+    </div>
+  </div>
+  <button class="btn-anim" id="btnAnim">▶ Replier les coins (Démontrer)</button>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+let W, H, base = 6, hauteur = 4, sommetX = 2;
+let animProg = 0, animDir = 0, rafId;
+
+function resize() {
+  const size = Math.min(canvas.parentElement.clientWidth, 500);
+  canvas.width = W = size; 
+  canvas.height = H = size * 0.7; // Aspect ratio for rectangle fits
+  draw();
+}
+
+function updateInfo() {
+  document.getElementById('sX').max = base;
+  if (sommetX > base) { sommetX = base; document.getElementById('sX').value = base; document.getElementById('vX').textContent = base.toFixed(1); }
+  
+  const aRect = (base * hauteur).toFixed(2);
+  const aTri = (base * hauteur / 2).toFixed(2);
+  document.getElementById('rArea').textContent = aRect;
+  document.getElementById('tArea').textContent = aTri;
+}
+
+// Rotate a point around a center (cx, cy) by angle in radians
+function rotatePt(pt, center, angle) {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const dx = pt[0] - center[0];
+  const dy = pt[1] - center[1];
+  return [
+    center[0] + dx * cos - dy * sin,
+    center[1] + dx * sin + dy * cos
+  ];
+}
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  
+  const pad = W * 0.1;
+  const s = (W - 2*pad) / 10; // Max base is 10
+  
+  // Center the drawing horizontally based on current base
+  const offsetX = (W - base * s) / 2;
+  const offsetY = pad + (8 - hauteur)*s/2; // Max hauteur is 8
+  
+  const A = [offsetX, offsetY + hauteur * s];          // Bottom-Left
+  const B = [offsetX + base * s, offsetY + hauteur * s]; // Bottom-Right
+  const C = [offsetX + sommetX * s, offsetY];          // Top Vertex
+
+  const TL = [offsetX, offsetY];                       // Top-Left bounding
+  const TR = [offsetX + base * s, offsetY];            // Top-Right bounding
+
+  // Main Triangle
+  ctx.fillStyle = css('--green') + '33'; // light green fill
+  ctx.beginPath();
+  ctx.moveTo(A[0], A[1]);
+  ctx.lineTo(B[0], B[1]);
+  ctx.lineTo(C[0], C[1]);
+  ctx.closePath();
+  ctx.fill();
+  
+  // Base line bold
+  ctx.strokeStyle = css('--green');
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+  
+  // Triangle outline
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.lineTo(A[0], A[1]); ctx.stroke();
+
+  // Bounding Rectangle Outline (dashed)
+  ctx.strokeStyle = css('--amber') + '88';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 5]);
+  ctx.strokeRect(offsetX, offsetY, base * s, hauteur * s);
+  ctx.setLineDash([]);
+  
+  // Height line (dashed)
+  ctx.strokeStyle = css('--green') + '88';
+  ctx.beginPath();
+  ctx.moveTo(C[0], C[1]);
+  ctx.lineTo(C[0], A[1]); // drop to base
+  ctx.stroke();
+
+  // Draw the two corner triangles that fold in
+  // Left corner: TL -> C -> A
+  const leftTri = [TL, C, A];
+  const midLeft = [(A[0]+C[0])/2, (A[1]+C[1])/2];
+  
+  // Right corner: C -> TR -> B
+  const rightTri = [C, TR, B];
+  const midRight = [(B[0]+C[0])/2, (B[1]+C[1])/2];
+
+  // Ease in out
+  const easeP = animProg < 0.5 ? 2 * animProg * animProg : -1 + (4 - 2 * animProg) * animProg;
+  const angleL = Math.PI * easeP;
+  const angleR = -Math.PI * easeP;
+
+  // Draw Left Corner
+  ctx.fillStyle = css('--amber') + 'aa';
+  ctx.strokeStyle = css('--bg2');
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  let pt0 = rotatePt(leftTri[0], midLeft, angleL);
+  ctx.moveTo(pt0[0], pt0[1]);
+  for(let i=1; i<3; i++) {
+    let pt = rotatePt(leftTri[i], midLeft, angleL);
+    ctx.lineTo(pt[0], pt[1]);
+  }
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Draw Right Corner
+  ctx.fillStyle = css('--amber') + 'aa';
+  ctx.beginPath();
+  pt0 = rotatePt(rightTri[0], midRight, angleR);
+  ctx.moveTo(pt0[0], pt0[1]);
+  for(let i=1; i<3; i++) {
+    let pt = rotatePt(rightTri[i], midRight, angleR);
+    ctx.lineTo(pt[0], pt[1]);
+  }
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = css('--text');
+  ctx.font = `bold ${Math.max(12, W*0.035)}px ${css('--sans')}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText("Base (b)", (A[0]+B[0])/2, A[1] + 8);
+  
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText("Hauteur (h)", C[0] + 6, (C[1]+A[1])/2);
+
+  updateInfo();
+}
+
+function animate() {
+  if (animDir === 0) return;
+  animProg += animDir * 0.015;
+  if (animProg >= 1) { animProg = 1; animDir = 0; document.getElementById('btnAnim').textContent='◀ Déplier'; }
+  if (animProg <= 0) { animProg = 0; animDir = 0; document.getElementById('btnAnim').textContent='▶ Replier les coins (Démontrer)'; }
+  draw();
+  if (animDir !== 0) rafId = requestAnimationFrame(animate);
+}
+
+document.getElementById('btnAnim').addEventListener('click', function() {
+  animDir = animProg > 0.5 ? -1 : 1;
+  this.textContent = '⏸ En cours…';
+  cancelAnimationFrame(rafId); rafId = requestAnimationFrame(animate);
+});
+document.getElementById('sB').addEventListener('input', function() {
+  base = +this.value; document.getElementById('vB').textContent=base.toFixed(1); draw();
+});
+document.getElementById('sH').addEventListener('input', function() {
+  hauteur = +this.value; document.getElementById('vH').textContent=hauteur.toFixed(1); draw();
+});
+document.getElementById('sX').addEventListener('input', function() {
+  sommetX = +this.value; document.getElementById('vX').textContent=sommetX.toFixed(1); draw();
+});
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

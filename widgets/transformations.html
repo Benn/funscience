@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Transformations géométriques interactives : translation, rotation, symétrie axiale, homothétie.">
+  <title>Transformations géométriques — Labo Maths &amp; Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:680px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:14px}
+    .type-btns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+    .type-btn{padding:6px 14px;border:1px solid var(--border);border-radius:18px;
+      background:transparent;color:var(--muted);font-family:var(--sans);font-size:.84rem;cursor:pointer;transition:all .15s}
+    .type-btn.active{background:var(--violet);color:#fff;border-color:var(--violet)}
+    .shape-btns{display:flex;gap:6px;margin-bottom:12px}
+    .shape-btn{padding:5px 12px;border:1px solid var(--border);border-radius:12px;
+      background:transparent;color:var(--muted);font-family:var(--mono);font-size:.8rem;cursor:pointer;transition:all .15s}
+    .shape-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
+    .canvas-wrap{width:100%;max-width:480px;margin:0 auto}
+    canvas{display:block;width:100%;height:auto;border-radius:8px}
+    .controls{margin-top:16px;display:flex;flex-direction:column;gap:11px}
+    .row{display:flex;align-items:center;gap:10px}
+    label{font-family:var(--mono);font-size:.84rem;min-width:100px;color:var(--muted)}
+    input[type=range]{flex:1;accent-color:var(--violet);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.84rem;min-width:50px;text-align:right}
+    .legend{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:.78rem;margin-top:10px}
+    .leg{display:flex;align-items:center;gap:5px}
+    .leg-sq{width:14px;height:14px;border-radius:2px;opacity:.5}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Transformations géométriques</h1>
+  <div class="shape-btns">
+    <button class="shape-btn active" id="sTri" aria-pressed="true">Triangle</button>
+    <button class="shape-btn" id="sSq"  aria-pressed="false">Carré</button>
+  </div>
+  <div class="type-btns">
+    <button class="type-btn active" data-tr="translation" aria-pressed="true">Translation</button>
+    <button class="type-btn" data-tr="rotation"    aria-pressed="false">Rotation</button>
+    <button class="type-btn" data-tr="symetrie"    aria-pressed="false">Symétrie axiale</button>
+    <button class="type-btn" data-tr="homothetie"  aria-pressed="false">Homothétie</button>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Figure originale en vert et son image par la transformation en violet"></canvas>
+  </div>
+  <div class="legend">
+    <div class="leg"><div class="leg-sq" style="background:var(--green)"></div>Figure originale</div>
+    <div class="leg"><div class="leg-sq" style="background:var(--violet)"></div>Image</div>
+  </div>
+  <div class="controls" id="ctrlZone"></div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const RANGE  = 7;
+let W, sc, ox, oy;
+let trType = 'translation', shape = 'tri';
+let params = { tx:2, ty:1, angle:45, cx:0, cy:0, axisAngle:0, k:2, hx:0, hy:0 };
+
+const shapes = {
+  tri: [[-2,-1],[ 1,-1],[-0.5, 2]],
+  sq:  [[-1.5,-1.5],[1.5,-1.5],[1.5,1.5],[-1.5,1.5]]
+};
+
+function resize() {
+  const size = Math.min(canvas.parentElement.clientWidth, 480);
+  canvas.width = canvas.height = W = size;
+  sc = W/(2*RANGE); ox = oy = W/2; draw();
+}
+const tx2 = x => ox + x*sc;
+const ty2 = y => oy - y*sc;
+const css  = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function transformPoint(p) {
+  const [x,y] = p;
+  if (trType==='translation') return [x+params.tx, y+params.ty];
+  if (trType==='rotation') {
+    const a = params.angle*Math.PI/180;
+    const dx=x-params.cx, dy=y-params.cy;
+    return [params.cx+dx*Math.cos(a)-dy*Math.sin(a), params.cy+dx*Math.sin(a)+dy*Math.cos(a)];
+  }
+  if (trType==='symetrie') {
+    const a = params.axisAngle*Math.PI/180;
+    const cos2=Math.cos(2*a), sin2=Math.sin(2*a);
+    return [x*cos2+y*sin2, x*sin2-y*cos2];
+  }
+  if (trType==='homothetie') {
+    return [params.hx+params.k*(x-params.hx), params.hy+params.k*(y-params.hy)];
+  }
+  return [x,y];
+}
+
+function drawPoly(pts, color, alpha) {
+  ctx.fillStyle=color; ctx.strokeStyle=color;
+  ctx.globalAlpha=alpha; ctx.lineWidth=2.5; ctx.setLineDash([]);
+  ctx.beginPath();
+  pts.forEach(([x,y],i) => i===0 ? ctx.moveTo(tx2(x),ty2(y)) : ctx.lineTo(tx2(x),ty2(y)));
+  ctx.closePath(); ctx.fill(); ctx.globalAlpha=1; ctx.stroke();
+}
+
+function drawGrid() {
+  ctx.strokeStyle=css('--border'); ctx.lineWidth=1;
+  for(let i=-RANGE;i<=RANGE;i++){
+    ctx.beginPath();ctx.moveTo(tx2(i),0);ctx.lineTo(tx2(i),W);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,ty2(i));ctx.lineTo(W,ty2(i));ctx.stroke();
+  }
+  ctx.strokeStyle=css('--text'); ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(0,ty2(0));ctx.lineTo(W,ty2(0));ctx.stroke();
+  ctx.beginPath();ctx.moveTo(tx2(0),0);ctx.lineTo(tx2(0),W);ctx.stroke();
+}
+
+function drawTransformHelper() {
+  if (trType==='translation') {
+    const orig = shapes[shape];
+    const centX = orig.reduce((s,p)=>s+p[0],0)/orig.length;
+    const centY = orig.reduce((s,p)=>s+p[1],0)/orig.length;
+    ctx.strokeStyle=css('--amber'); ctx.lineWidth=1.5; ctx.setLineDash([4,3]);
+    ctx.beginPath(); ctx.moveTo(tx2(centX),ty2(centY)); ctx.lineTo(tx2(centX+params.tx),ty2(centY+params.ty)); ctx.stroke();
+    ctx.setLineDash([]);
+    // arrowhead
+    const ang=Math.atan2(-(params.ty),(params.tx));
+    const ex=tx2(centX+params.tx), ey=ty2(centY+params.ty);
+    ctx.fillStyle=css('--amber');
+    ctx.beginPath(); ctx.moveTo(ex,ey);
+    ctx.lineTo(ex-10*Math.cos(ang-0.4),ey-10*Math.sin(ang-0.4));
+    ctx.lineTo(ex-10*Math.cos(ang+0.4),ey-10*Math.sin(ang+0.4));
+    ctx.closePath(); ctx.fill();
+  }
+  if (trType==='rotation') {
+    ctx.fillStyle=css('--amber');
+    ctx.beginPath(); ctx.arc(tx2(params.cx),ty2(params.cy),6,0,Math.PI*2); ctx.fill();
+  }
+  if (trType==='symetrie') {
+    const a=params.axisAngle*Math.PI/180;
+    const len=RANGE*sc;
+    ctx.strokeStyle=css('--amber'); ctx.lineWidth=2; ctx.setLineDash([6,4]);
+    ctx.beginPath();
+    ctx.moveTo(ox-len*Math.cos(a),oy+len*Math.sin(a));
+    ctx.lineTo(ox+len*Math.cos(a),oy-len*Math.sin(a));
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (trType==='homothetie') {
+    ctx.fillStyle=css('--amber');
+    ctx.beginPath(); ctx.arc(tx2(params.hx),ty2(params.hy),6,0,Math.PI*2); ctx.fill();
+  }
+}
+
+function draw() {
+  ctx.fillStyle=css('--bg'); ctx.fillRect(0,0,W,W);
+  drawGrid();
+  const orig  = shapes[shape];
+  const image = orig.map(p => transformPoint(p));
+  drawTransformHelper();
+  drawPoly(orig,  css('--green'),  0.25);
+  drawPoly(image, css('--violet'), 0.25);
+}
+
+const controlDefs = {
+  translation: [
+    { id:'tx', label:'Vecteur x →', min:-5, max:5, step:.1, key:'tx', val:2 },
+    { id:'ty', label:'Vecteur y ↑', min:-5, max:5, step:.1, key:'ty', val:1 }
+  ],
+  rotation: [
+    { id:'angle', label:'Angle (°)',  min:-180, max:180, step:1, key:'angle', val:45 },
+    { id:'cx', label:'Centre cx',    min:-4,   max:4,   step:.1, key:'cx',    val:0  },
+    { id:'cy', label:'Centre cy',    min:-4,   max:4,   step:.1, key:'cy',    val:0  }
+  ],
+  symetrie: [
+    { id:'axisAngle', label:'Angle axe (°)', min:0, max:180, step:1, key:'axisAngle', val:0 }
+  ],
+  homothetie: [
+    { id:'k',  label:'Rapport k', min:-3, max:3, step:.05, key:'k',  val:2 },
+    { id:'hx', label:'Centre hx', min:-4, max:4, step:.1,  key:'hx', val:0 },
+    { id:'hy', label:'Centre hy', min:-4, max:4, step:.1,  key:'hy', val:0 }
+  ]
+};
+
+function buildControls() {
+  const zone = document.getElementById('ctrlZone');
+  zone.innerHTML = '';
+  (controlDefs[trType]||[]).forEach(def => {
+    const row = document.createElement('div'); row.className='row';
+    row.innerHTML=`<label for="c_${def.id}">${def.label} =</label>
+      <input type="range" id="c_${def.id}" min="${def.min}" max="${def.max}" step="${def.step}" value="${params[def.key]}" aria-label="${def.label}">
+      <span class="val" id="v_${def.id}">${params[def.key].toFixed(1)}</span>`;
+    zone.appendChild(row);
+    row.querySelector('input').addEventListener('input', function() {
+      params[def.key] = +this.value;
+      row.querySelector('span').textContent = params[def.key].toFixed(1);
+      draw();
+    });
+  });
+}
+
+document.querySelectorAll('.type-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.type-btn').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-pressed','false');});
+    this.classList.add('active'); this.setAttribute('aria-pressed','true');
+    trType = this.dataset.tr; buildControls(); draw();
+  });
+});
+document.getElementById('sTri').addEventListener('click', function() {
+  shape='tri'; this.classList.add('active'); document.getElementById('sSq').classList.remove('active'); draw();
+});
+document.getElementById('sSq').addEventListener('click', function() {
+  shape='sq'; this.classList.add('active'); document.getElementById('sTri').classList.remove('active'); draw();
+});
+
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+buildControls(); resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

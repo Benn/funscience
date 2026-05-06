@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Simulation de particules — solide, liquide, gaz selon la température, avec transitions à 0°C et 100°C.">
+  <title>États de la matière — Labo Maths &amp; Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:680px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:16px}
+    .canvas-wrap{width:100%;max-width:500px;margin:0 auto}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--border)}
+    .controls{margin-top:16px;display:flex;flex-direction:column;gap:12px}
+    .row{display:flex;align-items:center;gap:10px}
+    label{font-family:var(--mono);font-size:.84rem;min-width:110px;color:var(--muted)}
+    input[type=range]{flex:1;cursor:pointer}
+    .val{font-family:var(--mono);font-size:.9rem;min-width:60px;text-align:right;font-weight:bold}
+    .temp-bar{margin-top:8px;position:relative;height:24px;border-radius:6px;
+      background:linear-gradient(to right,#7FB3FF,#7FB3FF 0%,#fff 33%,#f5c842 66%,#ff5e3a 100%);
+      border:1px solid var(--border)}
+    .temp-marker{position:absolute;top:-4px;width:4px;height:32px;background:var(--text);border-radius:2px;transform:translateX(-50%)}
+    .phase-labels{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-top:4px;padding:0 2px}
+    .info{margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+      background:var(--bg2);border-radius:8px;padding:14px;text-align:center}
+    .info-item .lbl{font-size:.72rem;color:var(--muted);margin-bottom:4px}
+    .info-item .v{font-family:var(--mono);font-size:.9rem;font-weight:bold}
+    .state-badge{display:inline-block;padding:3px 14px;border-radius:12px;font-family:var(--mono);font-size:.8rem;margin-top:10px}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+    .pedagogy{background:var(--bg2);border-left:4px solid var(--blue);border-radius:0 8px 8px 0;
+      padding:12px 16px;margin-top:16px;font-size:.88rem;line-height:1.7;}
+    .pedagogy b{color:var(--blue);}
+</style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>États de la matière (eau)</h1>
+  <div class="formula-box">\[ E_c = \tfrac{1}{2}mv^2 \propto T \qquad \text{Fusion : } 0\,°\text{C} \qquad \text{Ébullition : } 100\,°\text{C} \]</div>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Simulation de particules selon leur état solide, liquide ou gazeux"></canvas>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sTemp">Température =</label>
+      <input type="range" id="sTemp" min="0" max="200" step="1" value="25"
+             style="accent-color:var(--coral)" aria-label="Température en degrés Celsius">
+      <span class="val" id="vTemp" style="color:var(--coral)">25 °C</span>
+    </div>
+    <div class="temp-bar">
+      <div class="temp-marker" id="tempMarker" style="left:12.5%"></div>
+    </div>
+    <div class="phase-labels">
+      <span>0°C (fusion)</span>
+      <span>100°C (ébullition)</span>
+      <span>200°C</span>
+    </div>
+  </div>
+  <div class="info">
+    <div class="info-item">
+      <div class="lbl">État</div>
+      <div class="v" id="iState" style="color:var(--blue)">Liquide</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Énergie cinétique moy.</div>
+      <div class="v" id="iEk">—</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Distances interpart.</div>
+      <div class="v" id="iDist">—</div>
+    </div>
+  </div>
+  <div class="pedagogy">
+    <b>Principe :</b> l'état de la matière résulte de la compétition entre l'<b>énergie cinétique</b> (agitation thermique, croît avec T) et les <b>forces intermoléculaires</b> (liaisons, constantes).<br>
+    — <b>Solide :</b> liaisons dominantes ; les molécules vibrent autour de positions fixes, arrangement ordonné.<br>
+    — <b>Liquide :</b> équilibre partiel ; les molécules restent liées mais peuvent glisser les unes sur les autres.<br>
+    — <b>Gaz :</b> agitation thermique dominante ; molécules quasi-libres, chocs élastiques, très espacées.
+  </div>
+</div>
+<script>
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+const N=36; // number of particles
+let W,H,T=25,particles=[],rafId,lastTS=null;
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function stateOf(t){
+  if(t<=0)   return 'solid';
+  if(t>=100) return 'gas';
+  return 'liquid';
+}
+
+function initParticles(){
+  particles=[];
+  const cols=6, rows=6;
+  const pw=W/(cols+1), ph=H/(rows+1);
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      particles.push({
+        x: pw*(c+1) + (Math.random()-.5)*pw*.4,
+        y: ph*(r+1) + (Math.random()-.5)*ph*.4,
+        vx: (Math.random()-.5)*2,
+        vy: (Math.random()-.5)*2,
+        r: Math.max(4,W*.028),
+        baseX: pw*(c+1),
+        baseY: ph*(r+1)
+      });
+    }
+  }
+}
+
+function resize(){
+  const w=Math.min(canvas.parentElement.clientWidth,500);
+  canvas.width=w; canvas.height=Math.round(w*.7);
+  W=canvas.width; H=canvas.height;
+  initParticles(); draw(0);
+}
+
+function getSpeed(){
+  // Speed scale: solid=0.3, liquid=1.5, gas=6
+  if(T<=0)   return 0.2+T*0+0.1;
+  if(T>=100) return 4+((T-100)/100)*8;
+  return 0.3+(T/100)*2.2;
+}
+
+function getColor(){
+  if(T<=0)   return css('--blue');
+  if(T>=100) return css('--coral');
+  return css('--green');
+}
+
+function updateParticles(dt){
+  const state=stateOf(T);
+  const speed=getSpeed();
+  const vibrAmp= state==='solid' ? Math.max(2,W*.015)*(T<=0?0.5:1) : 0;
+  const wallBounce = state==='gas';
+
+  particles.forEach(p=>{
+    if(state==='solid'){
+      p.x=p.baseX+Math.sin(Date.now()*.003+p.baseX)*vibrAmp*(Math.random()*.5+.75);
+      p.y=p.baseY+Math.cos(Date.now()*.0025+p.baseY)*vibrAmp*(Math.random()*.5+.75);
+      return;
+    }
+    p.vx+=(Math.random()-.5)*speed*.5;
+    p.vy+=(Math.random()-.5)*speed*.5;
+    const mag=Math.sqrt(p.vx*p.vx+p.vy*p.vy)||1;
+    const targetSpeed=speed*(0.8+Math.random()*.4);
+    p.vx=p.vx/mag*targetSpeed;
+    p.vy=p.vy/mag*targetSpeed;
+
+    if(state==='liquid'){
+      // Drift back toward base position gently
+      p.vx+=(p.baseX-p.x)*.002;
+      p.vy+=(p.baseY-p.y)*.002;
+      p.vx*=0.95; p.vy*=0.95;
+    }
+
+    p.x+=p.vx*dt*60;
+    p.y+=p.vy*dt*60;
+
+    if(wallBounce){
+      if(p.x<p.r){p.x=p.r;p.vx=Math.abs(p.vx);}
+      if(p.x>W-p.r){p.x=W-p.r;p.vx=-Math.abs(p.vx);}
+      if(p.y<p.r){p.y=p.r;p.vy=Math.abs(p.vy);}
+      if(p.y>H-p.r){p.y=H-p.r;p.vy=-Math.abs(p.vy);}
+    } else {
+      p.x=Math.max(p.r,Math.min(W-p.r,p.x));
+      p.y=Math.max(p.r,Math.min(H-p.r,p.y));
+    }
+  });
+}
+
+function draw(dt){
+  ctx.fillStyle=css('--bg'); ctx.fillRect(0,0,W,H);
+
+  // Background tint
+  const state=stateOf(T);
+  ctx.globalAlpha=0.06;
+  ctx.fillStyle= state==='solid'?css('--blue'): state==='gas'?css('--coral'):css('--green');
+  ctx.fillRect(0,0,W,H);
+  ctx.globalAlpha=1;
+
+  // Border
+  ctx.strokeStyle=css('--border'); ctx.lineWidth=1.5;
+  ctx.strokeRect(1,1,W-2,H-2);
+
+  const color=getColor();
+  const r=particles[0]?.r||8;
+
+  if(state==='solid'){
+    // Draw bonds
+    ctx.strokeStyle=color; ctx.lineWidth=1; ctx.globalAlpha=.25;
+    particles.forEach((p,i)=>{
+      particles.forEach((q,j)=>{
+        if(j<=i) return;
+        const dx=p.x-q.x,dy=p.y-q.y,d=Math.sqrt(dx*dx+dy*dy);
+        if(d<W*.22){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}
+      });
+    });
+    ctx.globalAlpha=1;
+  }
+
+  particles.forEach(p=>{
+    ctx.fillStyle=color; ctx.globalAlpha=0.8;
+    ctx.beginPath(); ctx.arc(p.x,p.y,r,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1;
+    ctx.strokeStyle=color; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(p.x,p.y,r,0,Math.PI*2); ctx.stroke();
+  });
+
+  // State label
+  ctx.fillStyle=color; ctx.globalAlpha=0.15;
+  ctx.fillRect(0,H-28,W,28); ctx.globalAlpha=1;
+  ctx.fillStyle=color; ctx.font=`bold ${Math.max(11,W*.027)}px ${css('--sans')}`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(state==='solid'?'SOLIDE — arrangement ordonné, vibrations':
+    state==='liquid'?'LIQUIDE — mouvement modéré, cohésion':'GAZ — mouvement rapide, chocs fréquents',W/2,H-14);
+
+  updateInfo();
+}
+
+function updateInfo(){
+  const state=stateOf(T);
+  const ek=T<=0?'Très faible':T<100?'Modérée':'Élevée';
+  const dist=state==='solid'?'Très proches (≈ d₀)': state==='liquid'?'Proches (≈ 1.1 d₀)':'Grandes (≈ 10–100 d₀)';
+  const colors={solid:css('--blue'),liquid:css('--green'),gas:css('--coral')};
+  document.getElementById('iState').textContent=state==='solid'?'Solide':state==='liquid'?'Liquide':'Gaz';
+  document.getElementById('iState').style.color=colors[state];
+  document.getElementById('iEk').textContent=ek;
+  document.getElementById('iDist').textContent=dist;
+}
+
+function loop(ts){
+  const dt=lastTS?Math.min((ts-lastTS)/1000,.05):0.016;
+  lastTS=ts;
+  updateParticles(dt);
+  draw(dt);
+  rafId=requestAnimationFrame(loop);
+}
+
+document.getElementById('sTemp').addEventListener('input',function(){
+  T=+this.value;
+  document.getElementById('vTemp').textContent=T+' °C';
+  document.getElementById('tempMarker').style.left=((T/200)*100)+'%';
+  // Accent color change
+  const color= T<=0?'var(--blue)': T>=100?'var(--coral)':'var(--green)';
+  document.getElementById('vTemp').style.color= T<=0?css('--blue'): T>=100?css('--coral'):css('--green');
+});
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{});
+window.addEventListener('resize',()=>{cancelAnimationFrame(rafId);lastTS=null;resize();rafId=requestAnimationFrame(loop);});
+resize();
+rafId=requestAnimationFrame(loop);
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

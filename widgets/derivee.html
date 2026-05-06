@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Visualisez la tangente mobile et la courbe dérivée pour x², x³, sin(x) et |x|.">
+  <title>Dérivée — Labo Maths &amp; Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:680px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:16px}
+    .fn-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+    .fn-btn{padding:6px 16px;border:1px solid var(--border);border-radius:20px;
+      background:transparent;color:var(--muted);font-family:var(--mono);font-size:.82rem;cursor:pointer;transition:all .15s}
+    .fn-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
+    .canvas-wrap{width:100%;max-width:480px;margin:0 auto}
+    canvas{display:block;width:100%;height:auto;border-radius:8px}
+    .controls{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+    .row{display:flex;align-items:center;gap:10px}
+    label{font-family:var(--mono);font-size:.85rem;min-width:60px;color:var(--muted)}
+    input[type=range]{flex:1;accent-color:var(--green);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.85rem;min-width:50px;text-align:right}
+    .info{margin-top:16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;
+      background:var(--bg2);border-radius:8px;padding:14px;text-align:center}
+    .info-item .lbl{font-size:.72rem;color:var(--muted);margin-bottom:4px}
+    .info-item .v{font-family:var(--mono);font-size:.9rem;font-weight:bold}
+    .legend{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:.77rem;color:var(--muted);margin-top:10px}
+    .leg{display:flex;align-items:center;gap:5px}
+    .leg-line{width:22px;height:3px;border-radius:2px}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Dérivée — tangente mobile</h1>
+  <div class="formula-box">\[ f'(x_0) = \lim_{h \to 0} \dfrac{f(x_0+h) - f(x_0)}{h} \]</div>
+  <div class="fn-btns">
+    <button class="fn-btn active" data-fn="x2" aria-pressed="true">f(x) = x²</button>
+    <button class="fn-btn" data-fn="x3" aria-pressed="false">f(x) = x³</button>
+    <button class="fn-btn" data-fn="sin" aria-pressed="false">f(x) = sin(x)</button>
+    <button class="fn-btn" data-fn="abs" aria-pressed="false">f(x) = |x|</button>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Courbe avec tangente mobile et courbe dérivée en pointillés"></canvas>
+  </div>
+  <div class="legend">
+    <div class="leg"><div class="leg-line" style="background:var(--green)"></div>f(x)</div>
+    <div class="leg"><div class="leg-line" style="background:var(--violet);border-top:2px dashed var(--violet)"></div>f'(x)</div>
+    <div class="leg"><div class="leg-line" style="background:var(--coral)"></div>Tangente en P</div>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sX0">x₀ =</label>
+      <input type="range" id="sX0" min="-4" max="4" step="0.05" value="1" aria-label="Abscisse du point de tangence x0">
+      <span class="val" id="vX0">1.00</span>
+    </div>
+  </div>
+  <div class="info">
+    <div class="info-item"><div class="lbl">x₀</div><div class="v" id="iX0">1.00</div></div>
+    <div class="info-item"><div class="lbl">f(x₀)</div><div class="v" id="iFx0">1.00</div></div>
+    <div class="info-item"><div class="lbl">f'(x₀) = pente</div><div class="v" style="color:var(--coral)" id="iDfx0">2.00</div></div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const RANGE  = 5;
+let W, sc, ox, oy, x0 = 1, fnKey = 'x2';
+
+const fns = {
+  x2:  { f: x => x*x,           df: x => 2*x,                label:'f(x) = x²',      dLabel:"f'(x) = 2x" },
+  x3:  { f: x => x*x*x,         df: x => 3*x*x,              label:'f(x) = x³',      dLabel:"f'(x) = 3x²" },
+  sin: { f: x => Math.sin(x),   df: x => Math.cos(x),        label:'f(x) = sin(x)',  dLabel:"f'(x) = cos(x)" },
+  abs: { f: x => Math.abs(x),   df: x => x > 0 ? 1 : x < 0 ? -1 : NaN, label:'f(x) = |x|', dLabel:"f'(x) = sgn(x)" }
+};
+
+function resize() {
+  const size = Math.min(canvas.parentElement.clientWidth, 480);
+  canvas.width = canvas.height = W = size;
+  sc = W / (2*RANGE); ox = oy = W/2; draw();
+}
+const tx = x => ox + x*sc;
+const ty = y => oy - y*sc;
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function drawGrid() {
+  ctx.strokeStyle = css('--border'); ctx.lineWidth = 1;
+  for (let i=-RANGE; i<=RANGE; i++) {
+    ctx.beginPath(); ctx.moveTo(tx(i),0); ctx.lineTo(tx(i),W); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,ty(i)); ctx.lineTo(W,ty(i)); ctx.stroke();
+  }
+}
+
+function drawAxes() {
+  ctx.strokeStyle=css('--text'); ctx.lineWidth=1.5; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(0,ty(0)); ctx.lineTo(W,ty(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(tx(0),0); ctx.lineTo(tx(0),W); ctx.stroke();
+  ctx.fillStyle=css('--muted'); ctx.font=`${Math.round(Math.max(10,sc*.4))}px ${css('--mono')}`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for (let i=-RANGE+1; i<RANGE; i++) {
+    if(i===0) continue;
+    ctx.fillText(i, tx(i), ty(0)+12);
+    ctx.fillText(i, tx(0)-12, ty(i));
+  }
+}
+
+function drawCurve(fn, color, dashed, lw) {
+  ctx.strokeStyle=color; ctx.lineWidth=lw||2; ctx.setLineDash(dashed?[6,4]:[]);
+  ctx.beginPath(); let started=false;
+  for (let px=0; px<=W; px+=1.5) {
+    const x=(px-ox)/sc, y=fn(x);
+    if (!isFinite(y)||Math.abs(y)>RANGE*3) { started=false; continue; }
+    started ? ctx.lineTo(px,ty(y)) : (ctx.moveTo(px,ty(y)), started=true);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+
+function drawTangent(x0, f, df) {
+  const y0=f(x0), slope=df(x0);
+  if (!isFinite(slope)) return;
+  const tangent = x => slope*(x-x0)+y0;
+  ctx.strokeStyle=css('--coral'); ctx.lineWidth=2; ctx.setLineDash([]);
+  ctx.beginPath(); let started=false;
+  for (let px=0; px<=W; px+=2) {
+    const x=(px-ox)/sc, y=tangent(x);
+    if (Math.abs(y)>RANGE*4) { started=false; continue; }
+    started ? ctx.lineTo(px,ty(y)) : (ctx.moveTo(px,ty(y)), started=true);
+  }
+  ctx.stroke();
+  // Point P
+  ctx.fillStyle=css('--coral');
+  ctx.beginPath(); ctx.arc(tx(x0),ty(y0),6,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=css('--bg');
+  ctx.beginPath(); ctx.arc(tx(x0),ty(y0),3,0,Math.PI*2); ctx.fill();
+  // Vertical guide
+  ctx.strokeStyle=css('--coral'); ctx.lineWidth=1; ctx.setLineDash([3,4]);
+  ctx.beginPath(); ctx.moveTo(tx(x0),ty(0)); ctx.lineTo(tx(x0),ty(y0)); ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function draw() {
+  ctx.fillStyle=css('--bg'); ctx.fillRect(0,0,W,W);
+  drawGrid(); drawAxes();
+  const fn = fns[fnKey];
+  drawCurve(fn.df, css('--violet'), true, 1.8);
+  drawCurve(fn.f,  css('--green'),  false, 2.5);
+  drawTangent(x0, fn.f, fn.df);
+  updateInfo();
+}
+
+function updateInfo() {
+  const fn=fns[fnKey];
+  const y0=fn.f(x0), slope=fn.df(x0);
+  document.getElementById('iX0').textContent   = x0.toFixed(3);
+  document.getElementById('iFx0').textContent  = isFinite(y0) ? y0.toFixed(3) : '∞';
+  document.getElementById('iDfx0').textContent = isFinite(slope) ? slope.toFixed(3) : 'indéfini';
+}
+
+document.getElementById('sX0').addEventListener('input', function() {
+  x0=+this.value; document.getElementById('vX0').textContent=x0.toFixed(2); draw();
+});
+document.querySelectorAll('.fn-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.fn-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed','false'); });
+    this.classList.add('active'); this.setAttribute('aria-pressed','true');
+    fnKey=this.dataset.fn; draw();
+  });
+});
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

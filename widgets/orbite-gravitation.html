@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Simulation interactive des lois de Kepler et de l'orbite gravitationnelle.">
+  <title>Orbites et Gravitation — Labo Maths & Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;--turquoise:#14B8A6;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:750px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:12px}
+    .canvas-wrap{width:100%;margin:0 auto;position:relative}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;background:var(--bg2)}
+    .controls{margin-top:18px;display:flex;flex-wrap:wrap;gap:12px}
+    .row{display:flex;align-items:center;gap:10px;flex:1;min-width:250px}
+    label{font-family:var(--mono);font-size:.85rem;min-width:140px;color:var(--muted)}
+    input[type=range]{flex:1;accent-color:var(--turquoise);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.85rem;min-width:44px;text-align:right}
+    .info{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:8px;
+      background:var(--bg2);border-radius:8px;padding:14px;text-align:center}
+    .info-item .lbl{font-size:.75rem;color:var(--muted);margin-bottom:4px;font-family:var(--mono)}
+    .info-item .v{font-family:var(--mono);font-size:1rem;font-weight:bold}
+    .btn-anim{margin-top:14px;padding:8px 20px;background:var(--turquoise);color:#fff;
+      border:none;border-radius:8px;font-family:var(--sans);font-size:.9rem;cursor:pointer;
+      transition:opacity .15s; width: 100%; font-weight:bold;}
+    .btn-anim:hover{opacity:.85}
+    /* @media(max-width: 600px) { .info { grid-template-columns: 1fr 1fr; } } */
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+    .pedagogy{background:var(--bg2);border-left:4px solid var(--turquoise);border-radius:0 8px 8px 0;
+      padding:12px 16px;margin-top:16px;font-size:.88rem;line-height:1.7;}
+    .pedagogy b{color:var(--turquoise);}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Orbites & Gravitation Universelle</h1>
+  <div class="formula-box">\[ F_g = G\dfrac{m_1 m_2}{r^2} \qquad T^2 = \dfrac{4\pi^2}{GM}\,a^3 \]</div>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Un satellite orbite autour d'un astre central"></canvas>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sV">Vitesse initiale (V₀) =</label>
+      <input type="range" id="sV" min="1.0" max="6.0" step="0.1" value="3.2">
+      <span class="val" id="vV">3.2</span>
+    </div>
+  </div>
+  <div class="info">
+    <div class="info-item">
+      <div class="lbl">V circulaire √(GM/r)</div>
+      <div class="v" id="iVc" style="color:var(--green)">3.16</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">V libération √(2GM/r)</div>
+      <div class="v" id="iVlib" style="color:var(--blue)">4.47</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Énergie E = ½v²−GM/r</div>
+      <div class="v" id="iE" style="color:var(--violet)">-4.88</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Type d'orbite</div>
+      <div class="v" id="iType" style="color:var(--turquoise)">Elliptique</div>
+    </div>
+  </div>
+  <button class="btn-anim" id="btnAnim">▶ Lancer / Réinitialiser</button>
+  <div class="pedagogy">
+    <b>Vitesse circulaire V<sub>c</sub> = √(GM/r) :</b> à cette vitesse exacte, la gravitation fournit exactement la force centripète — l'orbite est un <b>cercle parfait</b>.<br>
+    <b>Vitesse de libération V<sub>lib</sub> = √2 · V<sub>c</sub> :</b> énergie mécanique nulle — le satellite s'échappe à l'infini (orbite parabolique).<br>
+    <b>Énergie E &lt; 0 :</b> orbite fermée (ellipse). <b>E = 0 :</b> parabole. <b>E &gt; 0 :</b> hyperbole (le satellite s'éloigne définitivement).
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+let W, H;
+const GM = 1000;
+const R0 = 100;
+let V0 = 3.2;
+
+let running = false;
+let rafId;
+
+// State
+let pos = {x: 0, y: R0}; // Start at top
+let vel = {x: V0, y: 0}; // Go right
+let trail = [];
+let crashed = false;
+
+function resize() {
+  const size = Math.min(canvas.parentElement.clientWidth, 750);
+  W = canvas.width = size;
+  H = canvas.height = size * 0.7;
+  if (!running && trail.length === 0) resetSim();
+  else draw();
+}
+
+function updateInfo() {
+  const Vc = Math.sqrt(GM / R0);
+  const Vlib = Math.sqrt(2 * GM / R0);
+  const E = 0.5 * V0 * V0 - GM / R0;
+  document.getElementById('iVc').textContent = Vc.toFixed(2);
+  document.getElementById('iVlib').textContent = Vlib.toFixed(2);
+  document.getElementById('iE').textContent = E.toFixed(2);
+
+  const typeEl = document.getElementById('iType');
+  if (Math.abs(V0 - Vc) < 0.05) {
+    typeEl.textContent = 'Circulaire';
+    typeEl.style.color = css('--green');
+  } else if (E < 0) {
+    typeEl.textContent = 'Elliptique';
+    typeEl.style.color = css('--turquoise');
+  } else {
+    typeEl.textContent = 'Hyperbolique (fuite)';
+    typeEl.style.color = css('--blue');
+  }
+}
+
+function resetSim() {
+  pos = {x: 0, y: R0};
+  vel = {x: V0, y: 0};
+  trail = [];
+  crashed = false;
+  draw();
+  updateInfo();
+}
+
+function drawArrow(x0, y0, dx, dy, color, label) {
+  const x1 = x0 + dx;
+  const y1 = y0 + dy;
+  if (dx===0 && dy===0) return;
+  
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+
+  const ang = Math.atan2(dy, dx);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - 8 * Math.cos(ang - Math.PI/6), y1 - 8 * Math.sin(ang - Math.PI/6));
+  ctx.lineTo(x1 - 8 * Math.cos(ang + Math.PI/6), y1 - 8 * Math.sin(ang + Math.PI/6));
+  ctx.closePath();
+  ctx.fill();
+  
+  if (label) {
+    ctx.font = `bold 14px ${css('--sans')}`;
+    ctx.fillText(label, x1 + 5*Math.cos(ang), y1 + 5*Math.sin(ang));
+  }
+}
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  
+  const cx = W/2;
+  const cy = H/2;
+  const toX = x => cx + x;
+  const toY = y => cy - y; // Y up visually
+
+  // Draw grid/axes
+  ctx.strokeStyle = css('--border');
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+
+  // Draw central body (Earth/Sun)
+  ctx.fillStyle = css('--blue');
+  ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI*2); ctx.fill();
+  
+  // Draw trail
+  if (trail.length > 0) {
+    ctx.strokeStyle = css('--turquoise') + '88';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(toX(trail[0].x), toY(trail[0].y));
+    for (let i=1; i<trail.length; i++) {
+      ctx.lineTo(toX(trail[i].x), toY(trail[i].y));
+    }
+    ctx.stroke();
+  }
+
+  // Draw satellite
+  if (!crashed) {
+    const sx = toX(pos.x);
+    const sy = toY(pos.y);
+    ctx.fillStyle = css('--text');
+    ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI*2); ctx.fill();
+
+    // Draw vectors
+    // Velocity (scale visual length)
+    const vScale = 15;
+    drawArrow(sx, sy, vel.x * vScale, -vel.y * vScale, css('--green'), "v");
+    
+    // Gravity (scale visual length)
+    const r2 = pos.x*pos.x + pos.y*pos.y;
+    const r = Math.sqrt(r2);
+    const a = GM / r2;
+    const ax = -a * (pos.x / r);
+    const ay = -a * (pos.y / r);
+    const aScale = 500;
+    drawArrow(sx, sy, ax * aScale, -ay * aScale, css('--violet'), "F");
+  } else {
+    // Explosion marker
+    ctx.fillStyle = css('--turquoise');
+    ctx.font = `bold 20px ${css('--sans')}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText("💥 BOUM", toX(pos.x), toY(pos.y) - 15);
+  }
+}
+
+function loop() {
+  if (!running || crashed) return;
+  
+  const dt = 0.5;
+  const steps = 4; // Sub-steps for better accuracy
+  
+  for (let s=0; s<steps; s++) {
+    const r2 = pos.x*pos.x + pos.y*pos.y;
+    const r = Math.sqrt(r2);
+    
+    if (r < 20) { // Hit central body
+      crashed = true;
+      break;
+    }
+    
+    // Euler-Cromer
+    const a = GM / r2;
+    const ax = -a * (pos.x / r);
+    const ay = -a * (pos.y / r);
+    
+    vel.x += ax * dt;
+    vel.y += ay * dt;
+    pos.x += vel.x * dt;
+    pos.y += vel.y * dt;
+  }
+  
+  trail.push({x: pos.x, y: pos.y});
+  if (trail.length > 500) trail.shift(); // Keep trail limited
+  
+  draw();
+  rafId = requestAnimationFrame(loop);
+}
+
+document.getElementById('btnAnim').addEventListener('click', function() {
+  if (running) {
+    running = false;
+    cancelAnimationFrame(rafId);
+    resetSim();
+    this.textContent = '▶ Lancer';
+  } else {
+    resetSim();
+    running = true;
+    this.textContent = '⏹ Arrêter et Réinitialiser';
+    loop();
+  }
+});
+
+document.getElementById('sV').addEventListener('input', function() {
+  V0 = +this.value; 
+  document.getElementById('vV').textContent = V0.toFixed(1);
+  if (!running) resetSim();
+  updateInfo();
+});
+
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

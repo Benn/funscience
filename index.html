@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Bibliothèque interactive de widgets éducatifs en maths, physique et chimie — du CM2 à la Terminale.">
+  <title>Labo de maths &amp; physique</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <h1>Labo de maths &amp; physique</h1>
+  <p>Du CM2 à la Terminale &nbsp;·&nbsp; 17 widgets interactifs</p>
+</header>
+
+<div class="controls-bar">
+  <input class="search-input" type="search" id="searchInput"
+         placeholder="Rechercher…" aria-label="Rechercher un widget">
+
+  <div class="filter-group" role="group" aria-label="Filtrer par matière">
+    <button class="filter-btn active" data-filter="subject" data-value="all">Toutes matières</button>
+    <button class="filter-btn" data-filter="subject" data-value="maths">Maths</button>
+    <button class="filter-btn" data-filter="subject" data-value="physique">Physique</button>
+    <button class="filter-btn" data-filter="subject" data-value="chimie">Chimie</button>
+  </div>
+
+  <div class="filter-group" role="group" aria-label="Filtrer par niveau">
+    <button class="filter-btn active" data-filter="level" data-value="all">Tous niveaux</button>
+    <button class="filter-btn" data-filter="level" data-value="cm2">CM2–6e</button>
+    <button class="filter-btn" data-filter="level" data-value="college">Collège</button>
+    <button class="filter-btn" data-filter="level" data-value="lycee">Lycée</button>
+  </div>
+</div>
+
+<main>
+<div class="card-grid" id="cardGrid">
+
+  <article class="card" data-subject="maths" data-level="cm2"
+           data-kw="fraction numerateur denominateur addition division simplification">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <rect x="4"  y="6"  width="32" height="11" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/>
+      <rect x="4"  y="6"  width="20" height="11" rx="2" fill="currentColor" opacity=".22"/>
+      <line x1="4" y1="21" x2="36"  y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <rect x="4"  y="25" width="32" height="9"  rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/>
+      <rect x="4"  y="25" width="12" height="9"  rx="2" fill="currentColor" opacity=".22"/>
+    </svg>
+    <h2>Fractions</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">CM2–6e</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">+, −, ×, ÷ — rectangles colorés et calcul pas à pas.</p>
+    <button class="btn-open" data-url="widgets/fractions.html" data-title="Fractions">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="cm2"
+           data-kw="proportionnalite coefficient tableau 4e proportionnel">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <line x1="4" y1="36" x2="36" y2="6"  stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="4"  cy="36" r="2.5" fill="currentColor"/>
+      <circle cx="36" cy="6"  r="2.5" fill="currentColor"/>
+      <circle cx="20" cy="21" r="3.5" fill="currentColor" stroke="white" stroke-width="1.5"/>
+    </svg>
+    <h2>Proportionnalité</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">CM2–6e</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">Tableau de proportionnalité, droite passant par l'origine.</p>
+    <button class="btn-open" data-url="widgets/proportionnalite.html" data-title="Proportionnalité">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="college"
+           data-kw="pythagore triangle rectangle hypotenuse carre">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <polygon points="5,35 5,12 27,35" stroke="currentColor" stroke-width="2" fill="none"/>
+      <rect x="5" y="25" width="10" height="10" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="1.2"/>
+      <rect x="27" y="25" width="8"  height="10" fill="currentColor" opacity=".3" stroke="currentColor" stroke-width="1.2"/>
+      <rect x="5"  y="5"  width="7"  height="7"  fill="currentColor" opacity=".5" stroke="currentColor" stroke-width="1.2"/>
+    </svg>
+    <h2>Théorème de Pythagore</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">a² + b² = c² — visualisez les carrés sur chaque côté du triangle.</p>
+    <button class="btn-open" data-url="widgets/pythagore.html" data-title="Théorème de Pythagore">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="college"
+           data-kw="transformation translation rotation symetrie homothetie geometrie">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <polygon points="4,34 4,20 16,20 16,34" stroke="currentColor" stroke-width="2" fill="none" opacity=".7"/>
+      <polygon points="22,18 32,18 36,32 26,32" stroke="#7F77DD" stroke-width="2" fill="rgba(127,119,221,.15)"/>
+      <line x1="16" y1="27" x2="22" y2="25" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/>
+    </svg>
+    <h2>Transformations géométriques</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">Translation, rotation, symétrie axiale, homothétie — interactif.</p>
+    <button class="btn-open" data-url="widgets/transformations.html" data-title="Transformations géométriques">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="physique" data-level="college"
+           data-kw="ohm resistance tension courant intensite circuit puissance">
+    <svg class="card-icon phys" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <polyline points="4,20 10,20 12,12 16,28 20,12 24,28 28,20 36,20"
+                stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="4"  cy="20" r="2" fill="currentColor"/>
+      <circle cx="36" cy="20" r="2" fill="currentColor"/>
+    </svg>
+    <h2>Loi d'Ohm</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège</span>
+      <span class="badge badge-physique">Physique</span>
+    </div>
+    <p class="card-desc">U = RI — circuit interactif avec ampoule à luminosité variable.</p>
+    <button class="btn-open phys" data-url="widgets/loi-ohm.html" data-title="Loi d'Ohm">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="chimie" data-level="college"
+           data-kw="etats matiere solide liquide gaz temperature particules transition">
+    <svg class="card-icon chem" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="10" cy="30" r="3" fill="currentColor" opacity=".8"/>
+      <circle cx="20" cy="30" r="3" fill="currentColor" opacity=".8"/>
+      <circle cx="30" cy="30" r="3" fill="currentColor" opacity=".8"/>
+      <circle cx="15" cy="22" r="3" fill="currentColor" opacity=".55"/>
+      <circle cx="25" cy="22" r="3" fill="currentColor" opacity=".55"/>
+      <circle cx="10" cy="12" r="3" fill="currentColor" opacity=".3"/>
+      <circle cx="20" cy="10" r="3" fill="currentColor" opacity=".3"/>
+      <circle cx="30" cy="13" r="3" fill="currentColor" opacity=".3"/>
+    </svg>
+    <h2>États de la matière</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège</span>
+      <span class="badge badge-chimie">Chimie</span>
+    </div>
+    <p class="card-desc">Simulation de particules : solide, liquide, gaz selon T (°C).</p>
+    <button class="btn-open chem" data-url="widgets/etats-matiere.html" data-title="États de la matière">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="college"
+           data-kw="polygone perimetre aire arpenteur triangle carre rectangle sommet">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <polygon points="10,30 30,30 20,10" stroke="currentColor" stroke-width="2" fill="currentColor" opacity=".2"/>
+    </svg>
+    <h2>Périmètre et aire des polygones</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">Déplacez les sommets pour voir les valeurs changer en direct.</p>
+    <button class="btn-open" data-url="widgets/polygones.html" data-title="Périmètre et aire des polygones">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="college"
+           data-kw="aire triangle base hauteur rectangle surface moitie">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <rect x="5" y="10" width="30" height="20" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" opacity=".5"/>
+      <polygon points="5,30 35,30 15,10" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2"/>
+    </svg>
+    <h2>Aire d'un triangle</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">Démonstration visuelle : A = (b × h) / 2 par pliage de rectangle.</p>
+    <button class="btn-open" data-url="widgets/aire-triangle.html" data-title="Aire d'un triangle">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="college"
+           data-kw="somme angles triangle 180 degres geometrie">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <polygon points="10,30 30,30 20,10" stroke="currentColor" stroke-width="2" fill="none"/>
+      <path d="M15,30 A5,5 0 0,1 12,26" stroke="#14B8A6" stroke-width="2" fill="none"/>
+      <path d="M25,30 A5,5 0 0,0 28,26" stroke="#378ADD" stroke-width="2" fill="none"/>
+      <path d="M18,14 A5,5 0 0,1 22,14" stroke="#1D9E75" stroke-width="2" fill="none"/>
+    </svg>
+    <h2>Somme des angles</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">Démonstration animée : la somme des 3 angles d'un triangle vaut 180°.</p>
+    <button class="btn-open" data-url="widgets/somme-angles-triangle.html" data-title="Somme des angles d'un triangle">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="college"
+           data-kw="pi perimetre cercle deroulement diametre circonference">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <line x1="5" y1="30" x2="35" y2="30" stroke="currentColor" stroke-width="2"/>
+      <circle cx="15" cy="20" r="10" stroke="#378ADD" stroke-width="2" fill="none"/>
+      <line x1="15" y1="30" x2="35" y2="30" stroke="#14B8A6" stroke-width="3"/>
+    </svg>
+    <h2>Périmètre et nombre π</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">Déroulement interactif d'un cercle pour comprendre P = π × d.</p>
+    <button class="btn-open" data-url="widgets/pi-perimetre-cercle.html" data-title="Périmètre du cercle">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="college"
+           data-kw="aire cercle surface decoupage archimede rayon carre">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <path d="M10,20 A10,10 0 0,1 20,10 A10,10 0 0,1 30,20" fill="#14B8A6" opacity=".5"/>
+      <path d="M10,20 A10,10 0 0,0 20,30 A10,10 0 0,0 30,20" fill="#378ADD" opacity=".5"/>
+      <line x1="10" y1="20" x2="30" y2="20" stroke="currentColor" stroke-width="1.5"/>
+    </svg>
+    <h2>Aire du cercle</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">Découpage en secteurs pour démontrer A = π × r² (Archimède).</p>
+    <button class="btn-open" data-url="widgets/aire-cercle.html" data-title="Aire du cercle">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="college"
+           data-kw="thales theoreme droites paralleles proportionnalite ratios">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <line x1="20" y1="5" x2="10" y2="35" stroke="currentColor" stroke-width="2"/>
+      <line x1="20" y1="5" x2="30" y2="35" stroke="currentColor" stroke-width="2"/>
+      <line x1="5" y1="15" x2="35" y2="15" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 2"/>
+      <line x1="5" y1="25" x2="35" y2="25" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 2"/>
+    </svg>
+    <h2>Théorème de Thalès</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">Sécantes et parallèles : conservation des proportions géométriques.</p>
+    <button class="btn-open" data-url="widgets/thales.html" data-title="Théorème de Thalès">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="physique" data-level="college"
+           data-kw="lumiere ombre source rayon ecran penombre">
+    <svg class="card-icon phys" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="10" cy="20" r="4" fill="currentColor"/>
+      <circle cx="25" cy="20" r="6" fill="currentColor"/>
+      <line x1="10" y1="20" x2="35" y2="10" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/>
+      <line x1="10" y1="20" x2="35" y2="30" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/>
+    </svg>
+    <h2>Lumière et ombres</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège</span>
+      <span class="badge badge-physique">Physique</span>
+    </div>
+    <p class="card-desc">Source lumineuse mobile, objet, zone d'ombre projetée.</p>
+    <button class="btn-open phys" data-url="widgets/lumiere-ombres.html" data-title="Lumière et ombres">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="physique" data-level="college"
+           data-kw="lune phase soleil terre systeme">
+    <svg class="card-icon phys" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M20 12 A8 8 0 0 1 20 28 A4 8 0 0 0 20 12" fill="currentColor"/>
+    </svg>
+    <h2>Phases de la lune</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège</span>
+      <span class="badge badge-physique">Physique</span>
+    </div>
+    <p class="card-desc">Animation du système Terre-Lune et vue observateur.</p>
+    <button class="btn-open phys" data-url="widgets/phases-lune.html" data-title="Phases de la lune">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="chimie" data-level="college"
+           data-kw="equilibre reaction molecule coefficient stoechiometrique atome">
+    <svg class="card-icon chem" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <line x1="10" y1="20" x2="30" y2="20" stroke="currentColor" stroke-width="2"/>
+      <polygon points="26,16 32,20 26,24" fill="currentColor"/>
+      <text x="10" y="15" fill="currentColor" font-size="8" font-family="monospace">N₂</text>
+      <text x="25" y="15" fill="currentColor" font-size="8" font-family="monospace">NH₃</text>
+    </svg>
+    <h2>Équilibre des réactions</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège</span>
+      <span class="badge badge-chimie">Chimie</span>
+    </div>
+    <p class="card-desc">Ajustez les coefficients stœchiométriques pour équilibrer.</p>
+    <button class="btn-open chem" data-url="widgets/equilibre-chimique.html" data-title="Équilibre chimique">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="chimie" data-level="college"
+           data-kw="atome bohr electron proton neutron noyau couche">
+    <svg class="card-icon chem" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="15" stroke="currentColor" stroke-width="1"/>
+      <circle cx="20" cy="20" r="10" stroke="currentColor" stroke-width="1"/>
+      <circle cx="20" cy="20" r="4" fill="#14B8A6"/>
+      <circle cx="20" cy="5" r="2" fill="#14B8A6"/>
+      <circle cx="10" cy="20" r="2" fill="#378ADD"/>
+    </svg>
+    <h2>Modèle de Bohr</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège/Lycée</span>
+      <span class="badge badge-chimie">Chimie</span>
+    </div>
+    <p class="card-desc">Modèle planétaire de l'atome (Z=1 à 20) avec couches électroniques K, L, M, N.</p>
+    <button class="btn-open chem" data-url="widgets/atome-bohr.html" data-title="Modèle Atomique de Bohr">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="college"
+           data-kw="identites remarquables carre somme difference produit algebre developpement factorisation">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <rect x="5" y="5" width="15" height="15" stroke="currentColor" stroke-width="2" fill="currentColor" opacity=".2"/>
+      <rect x="20" y="5" width="10" height="15" stroke="currentColor" stroke-width="2" fill="currentColor" opacity=".4"/>
+      <rect x="5" y="20" width="15" height="10" stroke="currentColor" stroke-width="2" fill="currentColor" opacity=".4"/>
+      <rect x="20" y="20" width="10" height="10" stroke="currentColor" stroke-width="2" fill="currentColor" opacity=".65"/>
+    </svg>
+    <h2>Identités remarquables</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">(a+b)², (a−b)², (a+b)(a−b) — démonstration géométrique interactive.</p>
+    <button class="btn-open" data-url="widgets/identites-remarquables.html" data-title="Identités remarquables">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="lycee"
+           data-kw="affine droite pente coefficient ordonnee">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <line x1="5" y1="35" x2="35" y2="7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="5" y1="20" x2="35" y2="20" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>
+      <line x1="20" y1="5"  x2="20" y2="35" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>
+      <circle cx="20" cy="21" r="3" fill="currentColor"/>
+    </svg>
+    <h2>Fonctions affines</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">f(x) = ax + b — explorez la pente et l'ordonnée à l'origine.</p>
+    <button class="btn-open" data-url="widgets/fonctions-affines.html" data-title="Fonctions affines">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="lycee"
+           data-kw="parabole discriminant racine sommet second degre">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <path d="M5 34 Q20 4 35 34" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <circle cx="20" cy="11" r="3" fill="currentColor"/>
+      <line x1="20" y1="11" x2="20" y2="36" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".5"/>
+    </svg>
+    <h2>Fonctions du second degré</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">f(x) = ax²+bx+c — discriminant, sommet, racines réelles.</p>
+    <button class="btn-open" data-url="widgets/second-degre.html" data-title="Second degré">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="lycee"
+           data-kw="trigo cercle sinus cosinus tangente angle radian">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="14" stroke="currentColor" stroke-width="2"/>
+      <line x1="6" y1="20" x2="34" y2="20" stroke="currentColor" stroke-width="1" opacity=".4"/>
+      <line x1="20" y1="6"  x2="20" y2="34" stroke="currentColor" stroke-width="1" opacity=".4"/>
+      <line x1="20" y1="20" x2="31" y2="11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="31" cy="11" r="2.5" fill="currentColor"/>
+    </svg>
+    <h2>Cercle trigonométrique</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">sin θ, cos θ, tan θ — projections animées sur le cercle unité.</p>
+    <button class="btn-open" data-url="widgets/trigo-cercle.html" data-title="Cercle trigonométrique">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="lycee"
+           data-kw="derivee tangente pente nombre derive variation">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <path d="M4 30 C12 30 16 10 20 10 C24 10 28 30 36 22" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <line x1="8" y1="36" x2="30" y2="8" stroke="#7F77DD" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round"/>
+      <circle cx="20" cy="10" r="3" fill="currentColor"/>
+    </svg>
+    <h2>Dérivée — tangente mobile</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">Tangente mobile sur x², x³, sin(x), |x| — courbe dérivée visible.</p>
+    <button class="btn-open" data-url="widgets/derivee.html" data-title="Dérivée">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="lycee"
+           data-kw="suite arithmetique geometrique raison convergence somme">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <line x1="3" y1="37" x2="37" y2="37" stroke="currentColor" stroke-width="1.5"/>
+      <rect x="4"  y="30" width="5" height="7" fill="currentColor" opacity=".35"/>
+      <rect x="11" y="23" width="5" height="14" fill="currentColor" opacity=".5"/>
+      <rect x="18" y="16" width="5" height="21" fill="currentColor" opacity=".65"/>
+      <rect x="25" y="9"  width="5" height="28" fill="currentColor" opacity=".8"/>
+      <rect x="32" y="4"  width="5" height="33" fill="currentColor"/>
+    </svg>
+    <h2>Suites numériques</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">Suites arithmétiques et géométriques — escalier, somme, convergence.</p>
+    <button class="btn-open" data-url="widgets/suites.html" data-title="Suites numériques">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="lycee"
+           data-kw="normale gauss probabilite moyenne ecart-type distribution">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <path d="M3 35 Q10 35 15 18 Q20 3 25 18 Q30 35 37 35" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M14 35 Q16 22 20 12 Q24 22 26 35Z" fill="currentColor" opacity=".2"/>
+    </svg>
+    <h2>Loi normale</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">Courbe de Gauss — μ, σ et calcul de probabilités sur intervalles.</p>
+    <button class="btn-open" data-url="widgets/loi-normale.html" data-title="Loi normale">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="physique" data-level="lycee"
+           data-kw="chute libre projectile trajectoire vitesse gravite tir parabolique">
+    <svg class="card-icon phys" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="7" cy="8" r="4" fill="currentColor" opacity=".4"/>
+      <path d="M7 8 Q20 14 33 35" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <circle cx="33" cy="35" r="3" fill="currentColor"/>
+    </svg>
+    <h2>Chute libre</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-physique">Physique</span>
+    </div>
+    <p class="card-desc">Tir parabolique animé — graphes y(t), v(t), a(t) synchronisés.</p>
+    <button class="btn-open phys" data-url="widgets/chute-libre.html" data-title="Chute libre">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="physique" data-level="lycee"
+           data-kw="pendule periode frequence oscillation longueur gravitation">
+    <svg class="card-icon phys" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <line x1="8" y1="6" x2="32" y2="6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      <line x1="20" y1="6" x2="30" y2="30" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="30" cy="33" r="4" stroke="currentColor" stroke-width="2" fill="none"/>
+      <path d="M20 6 Q14 18 12 30" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".4"/>
+    </svg>
+    <h2>Pendule simple</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-physique">Physique</span>
+    </div>
+    <p class="card-desc">T = 2π√(L/g) — animation et graphe θ(t), comparaison 2 pendules.</p>
+    <button class="btn-open phys" data-url="widgets/pendule.html" data-title="Pendule simple">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="physique" data-level="lycee"
+           data-kw="refraction snell descartes indice optique lumiere angle critique">
+    <svg class="card-icon phys" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <line x1="4" y1="20" x2="36" y2="20" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3" opacity=".4"/>
+      <line x1="10" y1="4"  x2="20" y2="20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="20" y1="4"  x2="20" y2="36" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".4"/>
+      <line x1="20" y1="20" x2="34" y2="36" stroke="#378ADD"      stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+    <h2>Réfraction</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-physique">Physique</span>
+    </div>
+    <p class="card-desc">Loi de Snell-Descartes — réflexion totale et angle critique.</p>
+    <button class="btn-open phys" data-url="widgets/refraction.html" data-title="Réfraction — Snell-Descartes">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="maths" data-level="lycee"
+           data-kw="regression lineaire correlation coefficient determination nuage points">
+    <svg class="card-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="7"  cy="32" r="2.5" fill="currentColor" opacity=".6"/>
+      <circle cx="13" cy="27" r="2.5" fill="currentColor" opacity=".6"/>
+      <circle cx="19" cy="21" r="2.5" fill="currentColor" opacity=".6"/>
+      <circle cx="25" cy="17" r="2.5" fill="currentColor" opacity=".6"/>
+      <circle cx="32" cy="12" r="2.5" fill="currentColor" opacity=".6"/>
+      <circle cx="22" cy="25" r="2.5" fill="currentColor" opacity=".6"/>
+      <line x1="4" y1="35" x2="36" y2="8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <h2>Régression linéaire</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-maths">Maths</span>
+    </div>
+    <p class="card-desc">Cliquez pour ajouter des points — droite des moindres carrés en direct.</p>
+    <button class="btn-open" data-url="widgets/regression-lineaire.html" data-title="Régression linéaire">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="physique" data-level="lycee"
+           data-kw="circulaire mouvement vecteur vitesse acceleration">
+    <svg class="card-icon phys" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <circle cx="20" cy="6" r="3" fill="currentColor"/>
+      <line x1="20" y1="6" x2="30" y2="6" stroke="#14B8A6" stroke-width="2"/>
+      <line x1="20" y1="6" x2="20" y2="16" stroke="#7F77DD" stroke-width="2"/>
+    </svg>
+    <h2>Mouvement circulaire</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-physique">Physique</span>
+    </div>
+    <p class="card-desc">Vecteur vitesse tangent et accélération centripète.</p>
+    <button class="btn-open phys" data-url="widgets/mouvement-circulaire.html" data-title="Mouvement circulaire">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="physique" data-level="lycee"
+           data-kw="doppler onde son mur vitesse compression">
+    <svg class="card-icon phys" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="1"/>
+      <circle cx="24" cy="20" r="10" fill="none" stroke="currentColor" stroke-width="1"/>
+      <circle cx="28" cy="20" r="6" fill="none" stroke="currentColor" stroke-width="1"/>
+      <circle cx="30" cy="20" r="2" fill="#14B8A6"/>
+    </svg>
+    <h2>Effet Doppler</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-physique">Physique</span>
+    </div>
+    <p class="card-desc">Source sonore mobile, visualisation de la compression des ondes.</p>
+    <button class="btn-open phys" data-url="widgets/effet-doppler.html" data-title="Effet Doppler">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="physique" data-level="lycee"
+           data-kw="optique lentille convergente divergente foyer rayon image objet">
+    <svg class="card-icon phys" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <path d="M20,5 Q30,20 20,35 Q10,20 20,5" stroke="currentColor" stroke-width="2" fill="none"/>
+      <line x1="5" y1="20" x2="35" y2="20" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/>
+      <line x1="5" y1="10" x2="20" y2="10" stroke="#14B8A6" stroke-width="2"/>
+      <line x1="20" y1="10" x2="35" y2="25" stroke="#14B8A6" stroke-width="2"/>
+    </svg>
+    <h2>Lentilles Minces</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-physique">Physique</span>
+    </div>
+    <p class="card-desc">Lentilles minces : tracé interactif des rayons et de l'image.</p>
+    <button class="btn-open phys" data-url="widgets/optique-lentilles.html" data-title="Lentilles Minces">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="physique" data-level="lycee"
+           data-kw="orbite gravitation kepler planete satellite ellipse vitesse">
+    <svg class="card-icon phys" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="5" fill="#378ADD"/>
+      <ellipse cx="20" cy="20" rx="15" ry="8" stroke="currentColor" stroke-width="1.5" transform="rotate(-20 20 20)"/>
+      <circle cx="34" cy="15" r="3" fill="#14B8A6"/>
+    </svg>
+    <h2>Orbites & Gravitation</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-physique">Physique</span>
+    </div>
+    <p class="card-desc">Simulation des lois de Kepler : orbites elliptiques et hyperboliques.</p>
+    <button class="btn-open phys" data-url="widgets/orbite-gravitation.html" data-title="Orbites & Gravitation">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="physique" data-level="lycee"
+           data-kw="energie mecanique cinetique potentielle conservation frottement">
+    <svg class="card-icon phys" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <path d="M5,10 Q20,40 35,10" stroke="currentColor" stroke-width="2" fill="none"/>
+      <rect x="25" y="15" width="6" height="4" fill="#7F77DD" transform="rotate(-30 25 15)"/>
+      <line x1="10" y1="35" x2="10" y2="25" stroke="#378ADD" stroke-width="3"/>
+      <line x1="15" y1="35" x2="15" y2="15" stroke="#14B8A6" stroke-width="3"/>
+    </svg>
+    <h2>Énergie Mécanique</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Collège/Lycée</span>
+      <span class="badge badge-physique">Physique</span>
+    </div>
+    <p class="card-desc">Conservation de l'énergie (Em = Ep + Ec) d'un wagonnet.</p>
+    <button class="btn-open phys" data-url="widgets/energie-mecanique.html" data-title="Énergie Mécanique">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="chimie" data-level="lycee"
+           data-kw="ph acide base titrage equivalence volume courbe">
+    <svg class="card-icon chem" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <path d="M5 30 Q15 30 20 20 T35 10" fill="none" stroke="currentColor" stroke-width="2"/>
+      <line x1="5" y1="10" x2="5" y2="35" stroke="currentColor" stroke-width="1.5"/>
+      <line x1="5" y1="35" x2="35" y2="35" stroke="currentColor" stroke-width="1.5"/>
+    </svg>
+    <h2>Titrage pH-métrique</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-chimie">Chimie</span>
+    </div>
+    <p class="card-desc">Courbe pH = f(V), simulation interactive de bécher et burette.</p>
+    <button class="btn-open chem" data-url="widgets/ph-titrage.html" data-title="Titrage pH-métrique">Ouvrir</button>
+  </article>
+
+  <article class="card" data-subject="chimie" data-level="lycee"
+           data-kw="decroissance radioactive demi-vie temps exponentielle noyau isotope">
+    <svg class="card-icon chem" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <path d="M5,5 Q10,30 35,35" stroke="currentColor" stroke-width="2" fill="none"/>
+      <circle cx="10" cy="15" r="3" fill="#14B8A6"/>
+      <circle cx="25" cy="25" r="3" fill="#77776e"/>
+    </svg>
+    <h2>Décroissance Radioactive</h2>
+    <div class="card-badges">
+      <span class="badge badge-level">Lycée</span>
+      <span class="badge badge-chimie">Chimie</span>
+    </div>
+    <p class="card-desc">Simulation probabiliste de la désintégration et tracé de demi-vie.</p>
+    <button class="btn-open chem" data-url="widgets/decroissance-radioactive.html" data-title="Décroissance Radioactive">Ouvrir</button>
+  </article>
+
+
+  <div class="no-results" id="noResults" style="display:none">
+    Aucun widget ne correspond à votre recherche.
+  </div>
+
+</div>
+</main>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-frame">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle"></span>
+      <span class="modal-hint">Échap pour fermer</span>
+      <button class="modal-close" id="modalClose" aria-label="Fermer">✕</button>
+    </div>
+    <iframe class="modal-iframe" id="modalIframe" title="Widget interactif" src="about:blank"></iframe>
+  </div>
+</div>
+
+<script>
+const cards       = document.querySelectorAll('.card');
+const searchInput = document.getElementById('searchInput');
+const noResults   = document.getElementById('noResults');
+const overlay     = document.getElementById('modalOverlay');
+const iframe      = document.getElementById('modalIframe');
+const modalTitle  = document.getElementById('modalTitle');
+const modalClose  = document.getElementById('modalClose');
+
+let activeSubject = 'all';
+let activeLevel   = 'all';
+
+function applyFilters() {
+  const q = searchInput.value.toLowerCase().trim();
+  let visible = 0;
+  cards.forEach(card => {
+    const okSubject = activeSubject === 'all' || card.dataset.subject === activeSubject;
+    const okLevel   = activeLevel   === 'all' || card.dataset.level   === activeLevel;
+    const haystack  = (card.dataset.kw + ' ' + card.querySelector('h2').textContent +
+                       ' ' + card.querySelector('.card-desc').textContent).toLowerCase();
+    const okSearch  = !q || haystack.includes(q);
+    const show = okSubject && okLevel && okSearch;
+    card.classList.toggle('hidden', !show);
+    if (show) visible++;
+  });
+  noResults.style.display = visible === 0 ? 'block' : 'none';
+}
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const type  = btn.dataset.filter;
+    const value = btn.dataset.value;
+    document.querySelectorAll(`.filter-btn[data-filter="${type}"]`).forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (type === 'subject') activeSubject = value;
+    else                    activeLevel   = value;
+    applyFilters();
+  });
+});
+
+searchInput.addEventListener('input', applyFilters);
+
+document.querySelectorAll('.btn-open').forEach(btn => {
+  btn.addEventListener('click', () => {
+    modalTitle.textContent = btn.dataset.title;
+    iframe.src = btn.dataset.url;
+    overlay.classList.add('open');
+    modalClose.focus();
+  });
+});
+
+function closeModal() {
+  overlay.classList.remove('open');
+  setTimeout(() => { iframe.src = 'about:blank'; }, 300);
+}
+
+modalClose.addEventListener('click', closeModal);
+overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && overlay.classList.contains('open')) closeModal();
+});
+</script>
+</body>
+</html>

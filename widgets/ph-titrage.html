@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Titrage pH-métrique d'un acide fort par une base forte avec suivi du pH.">
+  <title>Titrage pH-métrique — Labo Maths & Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:720px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:16px}
+    .row-canvas{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+    @media(max-width:500px){.row-canvas{grid-template-columns:1fr}}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;background:var(--bg2)}
+    .controls{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+    .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    label{font-family:var(--mono);font-size:.85rem;min-width:140px;color:var(--muted)}
+    input[type=range]{flex:1;min-width:100px;accent-color:var(--violet);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.85rem;min-width:60px;text-align:right}
+    .info{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+      background:var(--bg2);border-radius:8px;padding:14px;text-align:center}
+    @media(max-width:560px){.info{grid-template-columns:repeat(2,1fr)}}
+    .info-item .lbl{font-size:.75rem;color:var(--muted);margin-bottom:4px}
+    .info-item .v{font-family:var(--mono);font-size:1.1rem;font-weight:bold}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+    .pedagogy{background:var(--bg2);border-left:4px solid var(--violet);border-radius:0 8px 8px 0;
+      padding:12px 16px;margin-top:16px;font-size:.88rem;line-height:1.7;}
+    .pedagogy b{color:var(--violet);}
+</style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Titrage pH-métrique</h1>
+  <div class="formula-box">\[ \mathrm{HCl} + \mathrm{NaOH} \longrightarrow \mathrm{NaCl} + \mathrm{H_2O} \qquad \mathrm{pH} = -\log[\mathrm{H_3O^+}] \]</div>
+  <div class="row-canvas">
+    <div>
+      <canvas id="cBeaker" role="img" aria-label="Bécher et burette"></canvas>
+    </div>
+    <div>
+      <canvas id="cGraph" role="img" aria-label="Courbe de titrage pH = f(V)"></canvas>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sV">Volume versé V<sub>b</sub> =</label>
+      <input type="range" id="sV" min="0" max="40" step="0.5" value="0">
+      <span class="val" id="vV">0.0 mL</span>
+    </div>
+  </div>
+  <div class="info">
+    <div class="info-item">
+      <div class="lbl">pH actuel</div>
+      <div class="v" id="iPH" style="color:var(--violet)">1.00</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Zone de titrage</div>
+      <div class="v" id="iZone" style="font-size:.85rem;color:var(--muted)">Avant éq.</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">V éq. = 20.0 mL</div>
+      <div class="v" id="iRatio" style="color:var(--muted)">0 %</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Indicateur (BBT)</div>
+      <div class="v" id="iColor" style="color:#d4b000">Jaune</div>
+    </div>
+  </div>
+  <div class="pedagogy">
+    <b>Titrage :</b> on verse une solution de soude (NaOH, concentration connue) dans un bécher contenant de l'acide chlorhydrique (HCl, concentration inconnue). Les ions H⁺ et OH⁻ se neutralisent exactement au <b>point d'équivalence</b> (V = 20 mL ici).<br>
+    <b>Saut de pH :</b> avant l'équivalence, les H₃O⁺ en excès tamponnent le milieu. Au point d'équivalence, la solution est neutre (pH = 7). Au-delà, les OH⁻ dominent et le pH monte rapidement.<br>
+    <b>BBT (bleu de bromothymol) :</b> vire du jaune (acide) au bleu (basique) en passant par le vert autour de pH 7 — il signale visuellement l'équivalence.
+  </div>
+</div>
+<script>
+const cBeaker = document.getElementById('cBeaker');
+const ctxB = cBeaker.getContext('2d');
+const cGraph = document.getElementById('cGraph');
+const ctxG = cGraph.getContext('2d');
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+// Titration of 20mL of 0.1M HCl with 0.1M NaOH
+const Ca = 0.1, Va = 20, Cb = 0.1;
+let Vb = 0, pH = 1;
+
+function calcPH(v) {
+  if (v === 0) return -Math.log10(Ca);
+  const Ve = (Ca * Va) / Cb;
+  if (v < Ve) {
+    const H = (Ca * Va - Cb * v) / (Va + v);
+    return -Math.log10(H);
+  } else if (v === Ve) {
+    return 7;
+  } else {
+    const OH = (Cb * v - Ca * Va) / (Va + v);
+    return 14 + Math.log10(OH);
+  }
+}
+
+function getBBTColor(phValue) {
+  if (phValue < 6.0) return { name: "Jaune", hex: "#e0ca3c", rgb: "224,202,60" };
+  if (phValue > 7.6) return { name: "Bleu", hex: "#3c8ee0", rgb: "60,142,224" };
+  return { name: "Vert", hex: "#3ce082", rgb: "60,224,130" };
+}
+
+function resize() {
+  const w1 = cBeaker.parentElement.clientWidth;
+  cBeaker.width = w1; cBeaker.height = Math.round(w1 * 1.2);
+  const w2 = cGraph.parentElement.clientWidth;
+  cGraph.width = w2; cGraph.height = Math.round(w2 * 1.2);
+  draw();
+}
+
+function drawBeaker() {
+  const W = cBeaker.width, H = cBeaker.height;
+  ctxB.clearRect(0,0,W,H);
+  
+  const cx = W/2;
+  
+  // Burette
+  ctxB.strokeStyle = css('--border'); ctxB.lineWidth = 2;
+  const bW = 20, bH = H*0.45;
+  ctxB.beginPath(); ctxB.moveTo(cx - bW/2, 10); ctxB.lineTo(cx - bW/2, 10 + bH); ctxB.stroke();
+  ctxB.beginPath(); ctxB.moveTo(cx + bW/2, 10); ctxB.lineTo(cx + bW/2, 10 + bH); ctxB.stroke();
+  // Tap
+  ctxB.beginPath(); ctxB.moveTo(cx - 5, 10 + bH); ctxB.lineTo(cx - 5, 10 + bH + 20); ctxB.stroke();
+  ctxB.beginPath(); ctxB.moveTo(cx + 5, 10 + bH); ctxB.lineTo(cx + 5, 10 + bH + 20); ctxB.stroke();
+  ctxB.fillStyle = css('--muted'); ctxB.fillRect(cx - 15, 10 + bH + 5, 30, 8);
+  
+  // Liquid in burette
+  const vMax = 40;
+  const vRemaining = vMax - Vb;
+  const liquidH = (vRemaining / vMax) * (bH - 10);
+  ctxB.fillStyle = css('--blue') + '33';
+  ctxB.fillRect(cx - bW/2 + 2, 10 + (bH - liquidH - 10), bW - 4, liquidH);
+
+  // Beaker
+  const bkY = 10 + bH + 40, bkW = 80, bkH = 90;
+  ctxB.strokeStyle = css('--text'); ctxB.lineWidth = 3;
+  ctxB.beginPath(); ctxB.moveTo(cx - bkW/2, bkY); ctxB.lineTo(cx - bkW/2, bkY + bkH);
+  ctxB.lineTo(cx + bkW/2, bkY + bkH); ctxB.lineTo(cx + bkW/2, bkY); ctxB.stroke();
+  
+  // Liquid in beaker
+  const cInfo = getBBTColor(pH);
+  const beakerVol = Va + Vb; // from 20 to 60
+  const bLqH = (beakerVol / 80) * bkH;
+  ctxB.fillStyle = `rgba(${cInfo.rgb}, 0.6)`;
+  ctxB.fillRect(cx - bkW/2 + 2, bkY + bkH - bLqH, bkW - 4, bLqH);
+
+  // Stirrer
+  ctxB.fillStyle = '#444';
+  ctxB.fillRect(cx - 15, bkY + bkH - 5, 30, 4);
+
+  // Drops if animating/moving (simplification: just draw a drop if Vb is not exactly 0 or 40)
+  if (Vb > 0 && Vb < 40) {
+    ctxB.fillStyle = css('--blue') + '66';
+    ctxB.beginPath(); ctxB.arc(cx, 10 + bH + 30, 3, 0, Math.PI*2); ctxB.fill();
+  }
+}
+
+function drawGraph() {
+  const W = cGraph.width, H = cGraph.height;
+  ctxG.clearRect(0,0,W,H);
+  const pad = {l:30, r:10, t:10, b:25};
+  const toX = v => pad.l + (v/40) * (W - pad.l - pad.r);
+  const toY = p => H - pad.b - (p/14) * (H - pad.t - pad.b);
+
+  // Grid & Axes
+  ctxG.strokeStyle = css('--border'); ctxG.lineWidth = 1;
+  ctxG.beginPath(); ctxG.moveTo(pad.l, toY(7)); ctxG.lineTo(W - pad.r, toY(7)); ctxG.stroke();
+  ctxG.beginPath(); ctxG.moveTo(toX(20), pad.t); ctxG.lineTo(toX(20), H - pad.b); ctxG.stroke();
+
+  ctxG.strokeStyle = css('--text'); ctxG.lineWidth = 1.5;
+  ctxG.beginPath(); ctxG.moveTo(pad.l, pad.t); ctxG.lineTo(pad.l, H - pad.b); ctxG.stroke();
+  ctxG.beginPath(); ctxG.moveTo(pad.l, H - pad.b); ctxG.lineTo(W - pad.r, H - pad.b); ctxG.stroke();
+
+  ctxG.fillStyle = css('--muted'); ctxG.font = `10px ${css('--mono')}`;
+  ctxG.textAlign = 'right'; ctxG.textBaseline = 'middle';
+  ctxG.fillText('14', pad.l - 4, toY(14)); ctxG.fillText('7', pad.l - 4, toY(7)); ctxG.fillText('0', pad.l - 4, toY(0));
+  ctxG.textAlign = 'center'; ctxG.textBaseline = 'top';
+  ctxG.fillText('20', toX(20), H - pad.b + 4); ctxG.fillText('40', toX(40), H - pad.b + 4);
+  ctxG.fillText('V (mL)', W/2, H - pad.b + 14);
+
+  // Curve
+  ctxG.strokeStyle = css('--violet'); ctxG.lineWidth = 2.5; ctxG.setLineDash([]);
+  ctxG.beginPath();
+  let started = false;
+  for(let v = 0; v <= 40; v += 0.5) {
+    const p = calcPH(v);
+    const x = toX(v), y = toY(p);
+    started ? ctxG.lineTo(x,y) : (ctxG.moveTo(x,y), started = true);
+  }
+  ctxG.stroke();
+
+  // Equivalence point annotation
+  ctxG.fillStyle = css('--green');
+  ctxG.beginPath(); ctxG.arc(toX(20), toY(7), 5, 0, Math.PI*2); ctxG.fill();
+  ctxG.font = `10px ${css('--mono')}`;
+  ctxG.textAlign = 'left'; ctxG.textBaseline = 'bottom';
+  ctxG.fillText('Éq.', toX(20)+6, toY(7));
+
+  // Current Point
+  ctxG.fillStyle = css('--violet');
+  ctxG.beginPath(); ctxG.arc(toX(Vb), toY(pH), 5, 0, Math.PI*2); ctxG.fill();
+}
+
+function drawAll() {
+  pH = calcPH(Vb);
+  document.getElementById('iPH').textContent = pH.toFixed(2);
+  const cInfo = getBBTColor(pH);
+  document.getElementById('iColor').textContent = cInfo.name;
+  document.getElementById('iColor').style.color = cInfo.hex;
+  const Ve = (Ca * Va) / Cb;
+  const ratio = Math.round((Vb / Ve) * 100);
+  document.getElementById('iRatio').textContent = ratio + ' %';
+  const zoneEl = document.getElementById('iZone');
+  if (Vb < Ve - 0.3) { zoneEl.textContent = 'Avant éq.'; zoneEl.style.color = css('--amber'); }
+  else if (Vb > Ve + 0.3) { zoneEl.textContent = 'Après éq.'; zoneEl.style.color = css('--blue'); }
+  else { zoneEl.textContent = '≈ Équivalence'; zoneEl.style.color = css('--green'); }
+  drawBeaker();
+  drawGraph();
+}
+
+document.getElementById('sV').addEventListener('input', function() {
+  Vb = +this.value; document.getElementById('vV').textContent = Vb.toFixed(1) + ' mL';
+  drawAll();
+});
+
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', drawAll);
+window.addEventListener('resize', resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

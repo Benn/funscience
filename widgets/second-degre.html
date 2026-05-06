@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explorez les fonctions du second degré f(x)=ax²+bx+c : discriminant, sommet, racines.">
+  <title>Second degré — Labo Maths &amp; Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:680px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:16px}
+    .canvas-wrap{width:100%;max-width:480px;margin:0 auto}
+    canvas{display:block;width:100%;height:auto;border-radius:8px}
+    .controls{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+    .row{display:flex;align-items:center;gap:10px}
+    label{font-family:var(--mono);font-size:.85rem;min-width:60px;color:var(--muted)}
+    input[type=range]{flex:1;accent-color:var(--green);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.85rem;min-width:44px;text-align:right}
+    .info{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;
+      background:var(--bg2);border-radius:8px;padding:14px}
+    .info-item .lbl{font-size:.72rem;color:var(--muted);margin-bottom:2px}
+    .info-item .v{font-family:var(--mono);font-size:.84rem}
+    .delta-pos{color:var(--green)} .delta-zero{color:var(--amber)} .delta-neg{color:var(--coral)}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Second degré — f(x) = ax² + bx + c</h1>
+  <div class="formula-box">\[ f(x) = ax^2 + bx + c \qquad \Delta = b^2 - 4ac \qquad x_{1,2} = \dfrac{-b \pm \sqrt{\Delta}}{2a} \]</div>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Parabole f(x)=ax²+bx+c avec sommet et racines"></canvas>
+  </div>
+  <div class="controls">
+    <div class="row"><label for="sA">a =</label>
+      <input type="range" id="sA" min="-3" max="3" step="0.1" value="1" aria-label="Coefficient a">
+      <span class="val" id="vA">1.0</span></div>
+    <div class="row"><label for="sB">b =</label>
+      <input type="range" id="sB" min="-6" max="6" step="0.1" value="0" aria-label="Coefficient b">
+      <span class="val" id="vB">0.0</span></div>
+    <div class="row"><label for="sC">c =</label>
+      <input type="range" id="sC" min="-6" max="6" step="0.1" value="-2" aria-label="Coefficient c">
+      <span class="val" id="vC">−2.0</span></div>
+  </div>
+  <div class="info">
+    <div class="info-item"><div class="lbl">Formule</div><div class="v" id="iF">f(x) = x² − 2</div></div>
+    <div class="info-item"><div class="lbl">Sommet S</div><div class="v" id="iS"></div></div>
+    <div class="info-item"><div class="lbl">Discriminant Δ</div><div class="v" id="iD"></div></div>
+    <div class="info-item"><div class="lbl">Racines</div><div class="v" id="iR"></div></div>
+    <div class="info-item"><div class="lbl">Parabole</div><div class="v" id="iSmile"></div></div>
+    <div class="info-item"><div class="lbl">Axe sym.</div><div class="v" id="iAxis"></div></div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const RANGE  = 7;
+let W, sc, ox, oy, a = 1, b = 0, c = -2;
+
+function resize() {
+  const size = Math.min(canvas.parentElement.clientWidth, 480);
+  canvas.width = canvas.height = W = size;
+  sc = W / (2 * RANGE); ox = oy = W / 2; draw();
+}
+const tx = x => ox + x * sc;
+const ty = y => oy - y * sc;
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function drawGrid() {
+  ctx.strokeStyle = css('--border'); ctx.lineWidth = 1;
+  for (let i = -RANGE; i <= RANGE; i++) {
+    ctx.beginPath(); ctx.moveTo(tx(i),0); ctx.lineTo(tx(i),W); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,ty(i)); ctx.lineTo(W,ty(i)); ctx.stroke();
+  }
+}
+
+function drawAxes() {
+  ctx.strokeStyle = css('--text'); ctx.lineWidth = 1.5; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(0,ty(0)); ctx.lineTo(W,ty(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(tx(0),0); ctx.lineTo(tx(0),W); ctx.stroke();
+  ctx.fillStyle = css('--muted');
+  ctx.font = `${Math.round(Math.max(10,sc*.42))}px ${css('--mono')}`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for (let i=-RANGE+1; i<RANGE; i++) {
+    if(i===0) continue;
+    ctx.fillText(i, tx(i), ty(0)+13);
+    ctx.fillText(i, tx(0)-13, ty(i));
+  }
+  ctx.fillText('x',W-10,ty(0)+13); ctx.fillText('y',tx(0)-12,10);
+}
+
+function drawParabola() {
+  ctx.strokeStyle = css('--green'); ctx.lineWidth = 2.5; ctx.setLineDash([]);
+  ctx.beginPath(); let started = false;
+  for (let px = 0; px <= W; px += 1.5) {
+    const x = (px - ox) / sc;
+    const y = a*x*x + b*x + c;
+    if (!isFinite(y) || Math.abs(y) > RANGE * 4) { started = false; continue; }
+    started ? ctx.lineTo(px, ty(y)) : (ctx.moveTo(px, ty(y)), started = true);
+  }
+  ctx.stroke();
+}
+
+function dot(x, y, color, label) {
+  if (Math.abs(x) > RANGE+.5 || Math.abs(y) > RANGE+.5) return;
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(tx(x), ty(y), 5, 0, Math.PI*2); ctx.fill();
+  if (label) {
+    ctx.fillStyle = color;
+    ctx.font = `bold ${Math.round(sc*.42)}px ${css('--sans')}`;
+    ctx.textAlign = x < 0 ? 'left' : 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(label, tx(x) + (x < 0 ? 7 : -7), ty(y) - 6);
+  }
+}
+
+function draw() {
+  ctx.fillStyle = css('--bg'); ctx.fillRect(0,0,W,W);
+  drawGrid(); drawAxes(); drawParabola();
+
+  if (a !== 0) {
+    const xs = -b / (2*a), ys = a*xs*xs + b*xs + c;
+    // axis of symmetry
+    ctx.strokeStyle = css('--violet'); ctx.lineWidth = 1.2; ctx.setLineDash([6,4]);
+    ctx.beginPath(); ctx.moveTo(tx(xs), 0); ctx.lineTo(tx(xs), W); ctx.stroke();
+    ctx.setLineDash([]);
+    dot(xs, ys, css('--violet'), `S(${xs.toFixed(2)};${ys.toFixed(2)})`);
+
+    const delta = b*b - 4*a*c;
+    if (delta >= 0) {
+      const sqD = Math.sqrt(delta);
+      const x1 = (-b - sqD) / (2*a), x2 = (-b + sqD) / (2*a);
+      dot(x1, 0, css('--coral'), `x₁=${x1.toFixed(2)}`);
+      if (Math.abs(x2-x1) > 0.01) dot(x2, 0, css('--coral'), `x₂=${x2.toFixed(2)}`);
+    }
+  }
+  updateInfo();
+}
+
+function updateInfo() {
+  const delta = b*b - 4*a*c;
+  const xs = a !== 0 ? -b/(2*a) : null;
+  const ys = xs !== null ? a*xs*xs + b*xs + c : c;
+
+  let fStr = `${a.toFixed(1)}x² `;
+  fStr += b >= 0 ? `+ ${b.toFixed(1)}x ` : `− ${Math.abs(b).toFixed(1)}x `;
+  fStr += c >= 0 ? `+ ${c.toFixed(1)}` : `− ${Math.abs(c).toFixed(1)}`;
+  document.getElementById('iF').textContent = 'f(x) = ' + fStr;
+  document.getElementById('iS').textContent = xs !== null ? `(${xs.toFixed(2)} ; ${ys.toFixed(2)})` : `y = ${c.toFixed(2)}`;
+  document.getElementById('iAxis').textContent = xs !== null ? `x = ${xs.toFixed(3)}` : '—';
+
+  const dEl = document.getElementById('iD');
+  dEl.textContent = delta.toFixed(2);
+  dEl.className = 'v ' + (delta > 0 ? 'delta-pos' : delta === 0 ? 'delta-zero' : 'delta-neg');
+
+  if (a === 0) { document.getElementById('iR').textContent = '—'; }
+  else if (delta > 0) {
+    const sqD = Math.sqrt(delta);
+    const x1 = (-b-sqD)/(2*a), x2 = (-b+sqD)/(2*a);
+    document.getElementById('iR').textContent = `${Math.min(x1,x2).toFixed(3)} et ${Math.max(x1,x2).toFixed(3)}`;
+  } else if (delta === 0) {
+    document.getElementById('iR').textContent = `double : ${(-b/(2*a)).toFixed(3)}`;
+  } else {
+    document.getElementById('iR').textContent = 'pas de racine réelle';
+  }
+  document.getElementById('iSmile').textContent = a > 0 ? '☺ sourit (a > 0)' : a < 0 ? '☹ pleure (a < 0)' : 'droite (a = 0)';
+}
+
+['sA','sB','sC'].forEach(id => {
+  document.getElementById(id).addEventListener('input', function() {
+    if(id==='sA') a=+this.value, document.getElementById('vA').textContent=a.toFixed(1);
+    if(id==='sB') b=+this.value, document.getElementById('vB').textContent=b.toFixed(1);
+    if(id==='sC') c=+this.value, document.getElementById('vC').textContent=c.toFixed(1);
+    draw();
+  });
+});
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

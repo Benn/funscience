@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explorez les fonctions affines f(x)=ax+b avec des sliders interactifs sur un repère orthonormal.">
+  <title>Fonctions affines — Labo Maths &amp; Physique</title>
+  <style>
+    :root{
+      --green:#1D9E75;--violet:#7F77DD;--coral:#E0634A;--blue:#378ADD;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;
+    }
+    @media(prefers-color-scheme:dark){:root{
+      --bg:#141414;--bg2:#1f1f1e;--border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;
+    }}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:680px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:4px}
+    .subtitle{font-size:.82rem;color:var(--muted);margin-bottom:14px;font-family:var(--mono)}
+    .canvas-wrap{width:100%;max-width:480px;margin:0 auto;position:relative}
+    canvas{display:block;width:100%;height:auto;border-radius:8px}
+
+    /* Legend avec vraies lignes SVG */
+    .legend{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 4px;font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+    .leg{display:flex;align-items:center;gap:6px}
+    .leg svg{flex-shrink:0}
+
+    .controls{margin-top:16px;display:flex;flex-direction:column;gap:14px}
+    .ctrl-group{background:var(--bg2);border-radius:8px;padding:12px 14px}
+    .ctrl-title{font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-bottom:8px;letter-spacing:.03em;text-transform:uppercase}
+    .row{display:flex;align-items:center;gap:10px}
+    label{font-family:var(--mono);font-size:.88rem;min-width:36px;font-weight:bold}
+    .label-green{color:var(--green)}
+    .label-violet{color:var(--violet)}
+    .label-coral{color:var(--coral)}
+    input[type=range]{flex:1;accent-color:var(--green);cursor:pointer;height:4px}
+    .val{font-family:var(--mono);font-size:.88rem;min-width:48px;text-align:right;font-weight:bold}
+
+    .info{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .info-item{background:var(--bg2);border-radius:8px;padding:10px 12px}
+    .info-item .lbl{font-size:.70rem;color:var(--muted);margin-bottom:3px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.04em}
+    .info-item .v{font-family:var(--mono);font-size:.92rem;font-weight:bold}
+
+    .formula-display{margin-top:14px;background:var(--bg2);border-radius:8px;padding:12px 16px;
+      display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+    .formula-main{font-family:var(--mono);font-size:1.2rem;font-weight:bold;color:var(--green)}
+    .formula-hint{font-family:var(--mono);font-size:.75rem;color:var(--muted)}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Fonctions affines</h1>
+  <div class="formula-box">\[ f(x) = ax + b \]</div>
+  <p class="subtitle">f(x) = ax + b &nbsp;·&nbsp; déplace les curseurs pour explorer</p>
+
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Repère avec la droite f(x)=ax+b"></canvas>
+  </div>
+
+  <div class="legend">
+    <div class="leg">
+      <svg width="26" height="12"><line x1="0" y1="6" x2="26" y2="6" stroke-width="2.5" stroke="var(--green)"/></svg>
+      f(x) = ax + b
+    </div>
+    <div class="leg">
+      <svg width="26" height="12"><line x1="0" y1="6" x2="26" y2="6" stroke-width="1.5" stroke="var(--violet)" stroke-dasharray="6,4"/></svg>
+      y = ax &nbsp;<span style="font-size:.70rem">(pente seule)</span>
+    </div>
+    <div class="leg">
+      <svg width="26" height="12"><line x1="0" y1="6" x2="26" y2="6" stroke-width="1.5" stroke="var(--coral)" stroke-dasharray="6,4"/></svg>
+      y = b &nbsp;<span style="font-size:.70rem">(décalage)</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <div class="ctrl-title">Coefficient directeur — inclinaison de la droite</div>
+      <div class="row">
+        <label for="sA" class="label-violet">a =</label>
+        <input type="range" id="sA" min="-5" max="5" step="0.1" value="1" aria-label="Coefficient directeur a">
+        <span class="val" id="vA" style="color:var(--violet)">1.0</span>
+      </div>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-title">Ordonnée à l'origine — décalage vertical</div>
+      <div class="row">
+        <label for="sB" class="label-coral">b =</label>
+        <input type="range" id="sB" min="-6" max="6" step="0.1" value="1" aria-label="Ordonnée à l'origine b">
+        <span class="val" id="vB" style="color:var(--coral)">1.0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="formula-display">
+    <span class="formula-main" id="iFormule">f(x) = x + 1</span>
+    <span class="formula-hint" id="iHint">· croissante ↗</span>
+  </div>
+
+  <div class="info">
+    <div class="info-item">
+      <div class="lbl">f(0) — valeur en x = 0</div>
+      <div class="v" id="iF0">1</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Racine — où f(x) = 0</div>
+      <div class="v" id="iZero">x = −1</div>
+    </div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const RANGE  = 7;
+let W, sc, ox, oy, a = 1, b = 1;
+
+function resize() {
+  const size = Math.min(canvas.parentElement.clientWidth, 480);
+  canvas.width = canvas.height = W = size;
+  sc = W / (2 * RANGE); ox = oy = W / 2;
+  draw();
+}
+
+const tx = x => ox + x * sc;
+const ty = y => oy - y * sc;
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function drawGrid() {
+  ctx.strokeStyle = css('--border'); ctx.lineWidth = 1;
+  for (let i = -RANGE; i <= RANGE; i++) {
+    ctx.beginPath(); ctx.moveTo(tx(i), 0); ctx.lineTo(tx(i), W); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, ty(i)); ctx.lineTo(W, ty(i)); ctx.stroke();
+  }
+}
+
+function drawAxes() {
+  ctx.strokeStyle = css('--text'); ctx.lineWidth = 1.5; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(0, ty(0)); ctx.lineTo(W, ty(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(tx(0), 0); ctx.lineTo(tx(0), W); ctx.stroke();
+  ctx.fillStyle = css('--muted');
+  ctx.font = `${Math.round(Math.max(10, sc * 0.42))}px ${css('--mono')}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = -RANGE + 1; i < RANGE; i++) {
+    if (i === 0) continue;
+    ctx.fillText(i, tx(i), ty(0) + 13);
+    ctx.fillText(i, tx(0) - 13, ty(i));
+  }
+  ctx.fillText('x', W - 10, ty(0) + 13);
+  ctx.fillText('y', tx(0) - 12, 10);
+}
+
+function drawFn(fn, color, dashed, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw || 2;
+  ctx.setLineDash(dashed ? [7, 5] : []);
+  ctx.beginPath(); let started = false;
+  for (let px = 0; px <= W; px += 1.5) {
+    const x = (px - ox) / sc, y = fn(x);
+    if (!isFinite(y) || Math.abs(y) > RANGE * 3) { started = false; continue; }
+    started ? ctx.lineTo(px, ty(y)) : (ctx.moveTo(px, ty(y)), started = true);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+
+function dot(x, y, color, label, alignRight) {
+  if (Math.abs(x) > RANGE + .5 || Math.abs(y) > RANGE + .5) return;
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(tx(x), ty(y), 5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = css('--bg'); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(tx(x), ty(y), 5, 0, Math.PI * 2); ctx.stroke();
+  if (label) {
+    ctx.fillStyle = color;
+    ctx.font = `bold ${Math.round(sc * 0.44)}px ${css('--mono')}`;
+    ctx.textAlign = alignRight ? 'left' : 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(label, tx(x) + (alignRight ? 8 : -8), ty(y) - 6);
+  }
+}
+
+/* Formule lisible : évite "1.0x", "−0.0", "x + 0", etc. */
+function fmtCoeff(v) {
+  const n = Math.round(v * 10) / 10;
+  return n % 1 === 0 ? String(n) : n.toFixed(1);
+}
+
+function prettyFormula(a, b) {
+  const an = Math.round(a * 10) / 10;
+  const bn = Math.round(b * 10) / 10;
+
+  let aPart;
+  if (an === 0)       aPart = '';
+  else if (an === 1)  aPart = 'x';
+  else if (an === -1) aPart = '−x';
+  else                aPart = `${fmtCoeff(an)}x`;
+
+  let bPart;
+  if (bn === 0)       bPart = '';
+  else if (bn > 0)    bPart = `+ ${fmtCoeff(bn)}`;
+  else                bPart = `− ${fmtCoeff(-bn)}`;
+
+  if (!aPart && !bPart) return 'f(x) = 0';
+  if (!aPart)           return `f(x) = ${bn > 0 ? fmtCoeff(bn) : '− ' + fmtCoeff(-bn)}`;
+  if (!bPart)           return `f(x) = ${aPart}`;
+  return `f(x) = ${aPart} ${bPart}`;
+}
+
+function draw() {
+  ctx.fillStyle = css('--bg'); ctx.fillRect(0, 0, W, W);
+  drawGrid(); drawAxes();
+  drawFn(x => a * x,     css('--violet'), true, 1.5);
+  drawFn(x => b,         css('--coral'),  true, 1.5);
+  drawFn(x => a * x + b, css('--green'),  false, 2.5);
+
+  const bLabel = `f(0) = ${fmtCoeff(b)}`;
+  dot(0, b, css('--blue'), bLabel, b >= 0);
+
+  if (a !== 0) {
+    const z = -b / a;
+    if (Math.abs(z) < RANGE + .5) dot(z, 0, css('--coral'), `x₀ = ${z.toFixed(2)}`, z < 0);
+  }
+  updateInfo();
+}
+
+function updateInfo() {
+  const an = Math.round(a * 10) / 10;
+  const bn = Math.round(b * 10) / 10;
+
+  document.getElementById('iFormule').textContent = prettyFormula(a, b);
+  document.getElementById('iF0').textContent      = fmtCoeff(b);
+  document.getElementById('iZero').textContent    =
+    an === 0 ? (bn === 0 ? 'tout x' : 'aucune') : `x = ${(-bn/an).toFixed(2)}`;
+
+  const varTxt = an > 0 ? 'croissante ↗' : an < 0 ? 'décroissante ↘' : 'constante →';
+  document.getElementById('iHint').textContent = `· ${varTxt}`;
+}
+
+document.getElementById('sA').addEventListener('input', function() {
+  a = +this.value; document.getElementById('vA').textContent = (+this.value).toFixed(1); draw();
+});
+document.getElementById('sB').addEventListener('input', function() {
+  b = +this.value; document.getElementById('vB').textContent = (+this.value).toFixed(1); draw();
+});
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

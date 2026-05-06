@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Lentilles minces convergentes et divergentes. Tracé des rayons et image.">
+  <title>Lentilles Minces — Labo Maths & Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;--turquoise:#14B8A6;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:800px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:8px}
+    .hint{text-align:center;font-size:0.85rem;color:var(--muted);margin-bottom:12px;}
+    .canvas-wrap{width:100%;margin:0 auto;position:relative;touch-action:none}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;background:var(--bg2);cursor:crosshair}
+    .controls{margin-top:18px;display:flex;flex-wrap:wrap;gap:12px}
+    .row{display:flex;align-items:center;gap:10px;flex:1;min-width:280px}
+    label{font-family:var(--mono);font-size:.85rem;min-width:140px;color:var(--muted);white-space:nowrap}
+    input[type=range]{flex:1;accent-color:var(--violet);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.85rem;min-width:44px;text-align:right}
+    .info{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:8px;
+      background:var(--bg2);border-radius:8px;padding:14px;text-align:center}
+    .info-item .lbl{font-size:.75rem;color:var(--muted);margin-bottom:4px;font-family:var(--mono)}
+    .info-item .v{font-family:var(--mono);font-size:1rem;font-weight:bold}
+    /* @media(max-width: 600px) { .info { grid-template-columns: 1fr 1fr; } } */
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Lentilles Minces (Optique Géométrique)</h1>
+  <div class="formula-box">\[ \dfrac{1}{\overline{SA'}} - \dfrac{1}{\overline{SA}} = \dfrac{1}{f'} \]</div>
+  <p class="hint">Déplacez l'objet (A) et réglez la distance focale (f').</p>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Tracé interactif des rayons à travers une lentille mince"></canvas>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sF">Focale (f') =</label>
+      <input type="range" id="sF" min="-200" max="200" step="10" value="100">
+      <span class="val" id="vF">100</span>
+    </div>
+    <div class="row">
+      <label for="sXA">Position objet (OA) =</label>
+      <input type="range" id="sXA" min="-300" max="150" step="5" value="-150">
+      <span class="val" id="vXA">-150</span>
+    </div>
+    <div class="row">
+      <label for="sYB">Hauteur objet (AB) =</label>
+      <input type="range" id="sYB" min="-100" max="100" step="5" value="50">
+      <span class="val" id="vYB">50</span>
+    </div>
+  </div>
+  <div class="info">
+    <div class="info-item">
+      <div class="lbl">Image (OA')</div>
+      <div class="v" id="iOA" style="color:var(--violet)">300</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Taille (A'B')</div>
+      <div class="v" id="iAB" style="color:var(--violet)">-100</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Grandissement (γ)</div>
+      <div class="v" id="iG">-2.00</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Type d'image</div>
+      <div class="v" id="iType" style="font-size: 0.9rem;">Réelle, inversée</div>
+    </div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+let W, H;
+let f = 100;
+let xA = -150;
+let yB = 50; // Positive is UP visually for the user, but canvas Y is DOWN. 
+// We will flip Y internally when drawing so that positive yB points UP.
+
+let dragging = null;
+
+function resize() {
+  const size = Math.min(canvas.parentElement.clientWidth, 800);
+  W = canvas.width = size;
+  H = canvas.height = size * 0.55;
+  draw();
+}
+
+function updateInfo(xAp, yBp, gamma, isInfinity) {
+  if (isInfinity) {
+    document.getElementById('iOA').textContent = '∞';
+    document.getElementById('iAB').textContent = '∞';
+    document.getElementById('iG').textContent = '∞';
+    document.getElementById('iType').textContent = 'À l\'infini';
+  } else {
+    document.getElementById('iOA').textContent = xAp.toFixed(1);
+    document.getElementById('iAB').textContent = yBp.toFixed(1);
+    document.getElementById('iG').textContent = gamma.toFixed(2);
+    
+    let type = xAp > 0 ? 'Réelle' : 'Virtuelle';
+    let dir = gamma > 0 ? 'droite' : 'inversée';
+    document.getElementById('iType').textContent = `${type}, ${dir}`;
+  }
+}
+
+function drawArrow(x0, y0, x1, y1, color, isDashed) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  if (isDashed) ctx.setLineDash([5, 5]);
+  else ctx.setLineDash([]);
+  
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Arrow head
+  const ang = Math.atan2(y1 - y0, x1 - x0);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - 10 * Math.cos(ang - Math.PI/6), y1 - 10 * Math.sin(ang - Math.PI/6));
+  ctx.lineTo(x1 - 10 * Math.cos(ang + Math.PI/6), y1 - 10 * Math.sin(ang + Math.PI/6));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  
+  const cx = W/2;
+  const cy = H/2;
+  
+  // Transform logic coordinates to canvas coordinates
+  // Logical: X right, Y up. Canvas: X right, Y down.
+  const toX = x => cx + x;
+  const toY = y => cy - y;
+
+  // Optical axis
+  ctx.strokeStyle = css('--border');
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+
+  // Lens (O)
+  ctx.strokeStyle = css('--text');
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx, 20); ctx.lineTo(cx, H-20); ctx.stroke();
+  
+  // Lens chevrons (convergent vs divergent)
+  ctx.fillStyle = css('--text');
+  if (f > 0) {
+    // Convergent (arrows pointing outwards)
+    ctx.beginPath(); ctx.moveTo(cx, 20); ctx.lineTo(cx-6, 30); ctx.lineTo(cx+6, 30); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, H-20); ctx.lineTo(cx-6, H-30); ctx.lineTo(cx+6, H-30); ctx.fill();
+  } else if (f < 0) {
+    // Divergent (arrows pointing inwards)
+    ctx.beginPath(); ctx.moveTo(cx, 20); ctx.lineTo(cx-6, 10); ctx.lineTo(cx+6, 10); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, H-20); ctx.lineTo(cx-6, H-10); ctx.lineTo(cx+6, H-10); ctx.fill();
+  }
+
+  // Focal points F and F'
+  const drawPt = (x, lbl, offset) => {
+    ctx.fillStyle = css('--text');
+    ctx.beginPath(); ctx.arc(toX(x), cy, 4, 0, Math.PI*2); ctx.fill();
+    ctx.font = `italic 14px ${css('--sans')}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = offset > 0 ? 'top' : 'bottom';
+    ctx.fillText(lbl, toX(x), cy + offset);
+  };
+  drawPt(f, "F'", 8);
+  drawPt(-f, "F", 8);
+
+  // Object
+  drawArrow(toX(xA), cy, toX(xA), toY(yB), css('--text'), false);
+  ctx.fillStyle = css('--text');
+  ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+  ctx.fillText("B", toX(xA) - 5, toY(yB) - 5);
+  ctx.fillText("A", toX(xA) - 5, cy + 5);
+
+  // Image calculation
+  let isInfinity = Math.abs(xA + f) < 0.1 || f === 0;
+  let xAp = 0, yBp = 0, gamma = 0;
+  if (!isInfinity) {
+    xAp = (xA * f) / (xA + f);
+    gamma = f / (xA + f);
+    yBp = gamma * yB;
+  }
+
+  // Draw Rays
+  const drawRay = (in_y, em_y, color) => {
+    if (!in_y || !em_y) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    
+    // Incident solid
+    let startX = xA < 0 ? xA : -W/2;
+    ctx.beginPath(); ctx.moveTo(toX(startX), toY(in_y(startX))); ctx.lineTo(cx, toY(in_y(0))); ctx.stroke();
+    // Arrow head for incident
+    let midX = (startX + 0) / 2;
+    let angIn = Math.atan2(toY(in_y(0)) - toY(in_y(startX)), cx - toX(startX));
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.moveTo(toX(midX), toY(in_y(midX)));
+    ctx.lineTo(toX(midX) - 8*Math.cos(angIn - Math.PI/6), toY(in_y(midX)) - 8*Math.sin(angIn - Math.PI/6));
+    ctx.lineTo(toX(midX) - 8*Math.cos(angIn + Math.PI/6), toY(in_y(midX)) - 8*Math.sin(angIn + Math.PI/6));
+    ctx.fill();
+
+    // Incident dashed (virtual object)
+    if (xA > 0) {
+      ctx.setLineDash([4,4]);
+      ctx.beginPath(); ctx.moveTo(cx, toY(in_y(0))); ctx.lineTo(toX(xA), toY(in_y(xA))); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    
+    // Emergent solid
+    ctx.beginPath(); ctx.moveTo(cx, toY(em_y(0))); ctx.lineTo(toX(W/2), toY(em_y(W/2))); ctx.stroke();
+    // Arrow head for emergent
+    let midXem = W/4;
+    let angEm = Math.atan2(toY(em_y(W/2)) - toY(em_y(0)), toX(W/2) - cx);
+    ctx.beginPath(); ctx.moveTo(toX(midXem), toY(em_y(midXem)));
+    ctx.lineTo(toX(midXem) - 8*Math.cos(angEm - Math.PI/6), toY(em_y(midXem)) - 8*Math.sin(angEm - Math.PI/6));
+    ctx.lineTo(toX(midXem) - 8*Math.cos(angEm + Math.PI/6), toY(em_y(midXem)) - 8*Math.sin(angEm + Math.PI/6));
+    ctx.fill();
+
+    // Emergent dashed (virtual image)
+    if (!isInfinity && xAp < 0) {
+      ctx.setLineDash([4,4]);
+      ctx.beginPath(); ctx.moveTo(toX(xAp), toY(em_y(xAp))); ctx.lineTo(cx, toY(em_y(0))); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  };
+
+  if (!isInfinity) {
+    // Ray 1: Parallel to axis -> through F'
+    const m1 = (0 - yB) / f;
+    drawRay(x => yB, x => yB + m1 * x, css('--turquoise'));
+
+    // Ray 2: Through optical center O -> undeflected
+    const m2 = yB / xA;
+    drawRay(x => m2 * x, x => m2 * x, css('--blue'));
+
+    // Ray 3: Through F -> parallel to axis
+    if (Math.abs(xA + f) > 0.1) {
+      const m3 = (0 - yB) / (-f - xA);
+      const L3_y = yB + m3 * (0 - xA);
+      drawRay(x => L3_y + m3 * x, x => L3_y, css('--green'));
+    }
+
+    // Draw Image
+    drawArrow(toX(xAp), cy, toX(xAp), toY(yBp), css('--violet'), xAp < 0);
+    ctx.fillStyle = css('--violet');
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText("B'", toX(xAp) + 5, toY(yBp) - 5);
+    ctx.fillText("A'", toX(xAp) + 5, cy + 5);
+  } else {
+    // Infinity case
+    const m2 = yB / xA;
+    drawRay(x => yB, x => yB + ((0-yB)/f)*x, css('--turquoise'));
+    drawRay(x => m2 * x, x => m2 * x, css('--blue'));
+  }
+
+  updateInfo(xAp, yBp, gamma, isInfinity);
+}
+
+// Dragging logic
+function getPointerPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * (canvas.width / rect.width),
+    y: (clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+
+function startDrag(e) {
+  const pos = getPointerPos(e);
+  const logicX = pos.x - W/2;
+  const logicY = H/2 - pos.y;
+  
+  // Check if near B
+  if (Math.abs(logicX - xA) < 20 && Math.abs(logicY - yB) < 20) {
+    dragging = 'B';
+    e.preventDefault();
+  }
+}
+
+function doDrag(e) {
+  if (!dragging) return;
+  const pos = getPointerPos(e);
+  const logicX = pos.x - W/2;
+  const logicY = H/2 - pos.y;
+  
+  if (dragging === 'B') {
+    xA = Math.max(-W/2 + 20, Math.min(W/2 - 20, logicX));
+    yB = Math.max(-H/2 + 20, Math.min(H/2 - 20, logicY));
+    document.getElementById('sXA').value = xA;
+    document.getElementById('sYB').value = yB;
+    document.getElementById('vXA').textContent = xA.toFixed(0);
+    document.getElementById('vYB').textContent = yB.toFixed(0);
+    draw();
+  }
+}
+
+function endDrag() { dragging = null; }
+
+canvas.addEventListener('mousedown', startDrag);
+window.addEventListener('mousemove', doDrag);
+window.addEventListener('mouseup', endDrag);
+canvas.addEventListener('touchstart', startDrag, {passive:false});
+window.addEventListener('touchmove', doDrag, {passive:false});
+window.addEventListener('touchend', endDrag);
+
+document.getElementById('sF').addEventListener('input', function() {
+  let val = +this.value;
+  if (val === 0) val = 1; // avoid div by zero
+  f = val; document.getElementById('vF').textContent=f.toFixed(0); draw();
+});
+document.getElementById('sXA').addEventListener('input', function() {
+  xA = +this.value; document.getElementById('vXA').textContent=xA.toFixed(0); draw();
+});
+document.getElementById('sYB').addEventListener('input', function() {
+  yB = +this.value; document.getElementById('vYB').textContent=yB.toFixed(0); draw();
+});
+
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

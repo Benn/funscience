@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Équilibre des réactions chimiques : ajustez les coefficients stœchiométriques.">
+  <title>Équilibre chimique — Labo Maths & Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:720px;margin:0 auto;text-align:center}
+    h1{font-size:1.15rem;margin-bottom:24px}
+    .equation{display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--sans);font-size:1.5rem;font-weight:bold;margin-bottom:32px;flex-wrap:wrap}
+    .molecule{display:flex;align-items:center;gap:4px}
+    .coeff-ctrl{display:flex;flex-direction:column;align-items:center;gap:4px}
+    .btn-c{width:24px;height:24px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;cursor:pointer;font-family:var(--mono);line-height:20px}
+    .btn-c:hover{background:var(--border)}
+    .coeff-val{font-family:var(--mono);color:var(--coral);min-width:20px;text-align:center}
+    .formula{letter-spacing:1px}
+    .arrow{margin:0 12px;color:var(--muted)}
+    .balances{display:flex;justify-content:center;gap:32px;margin-bottom:24px;flex-wrap:wrap}
+    .balance{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px 24px}
+    .bal-title{font-size:.8rem;color:var(--muted);margin-bottom:8px;font-family:var(--mono)}
+    .bal-row{display:flex;align-items:center;justify-content:space-between;width:120px;font-family:var(--mono);font-size:1.2rem}
+    .bal-num{width:30px;text-align:center}
+    .bal-op{color:var(--muted);font-size:1rem}
+    .status{padding:12px;border-radius:8px;font-family:var(--sans);font-weight:bold;font-size:1.1rem;transition:background .2s}
+    .status.unbalanced{background:var(--coral);color:#fff}
+    .status.balanced{background:var(--green);color:#fff}
+    .btn-select{padding:6px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-family:var(--sans)}
+    .btn-select:hover{background:var(--border)}
+    .selector{display:flex;justify-content:center;gap:8px;margin-bottom:32px;flex-wrap:wrap}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+    .pedagogy{background:var(--bg2);border-left:4px solid var(--green);border-radius:0 8px 8px 0;
+      padding:12px 16px;margin-top:16px;font-size:.88rem;line-height:1.7;text-align:left;}
+    .pedagogy b{color:var(--green);}
+</style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Équilibre des réactions chimiques</h1>
+  <div class="selector">
+    <button class="btn-select" style="background:var(--blue); color:#fff; border-color:var(--blue); font-weight:bold" onclick="loadRandomEq()">↺ Nouvelle équation aléatoire</button>
+    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-family:var(--sans)">
+      <input type="checkbox" id="chkIons" style="width:18px;height:18px;accent-color:var(--violet)">
+      Inclure des ions
+    </label>
+  </div>
+  
+  <div class="equation" id="eqContainer">
+    <!-- Equation renders here -->
+  </div>
+
+  <div class="balances" id="balContainer">
+    <!-- Balances render here -->
+  </div>
+
+  <div class="status" id="statusBox">Non équilibré</div>
+  <div class="pedagogy">
+    <b>Conservation de la masse (Lavoisier) :</b> lors d'une réaction chimique, les atomes ne se créent ni ne se détruisent — ils se réarrangent. L'équation est équilibrée quand chaque élément possède le <b>même nombre d'atomes</b> à gauche et à droite.<br>
+    <b>Coefficients stœchiométriques :</b> les nombres devant les formules représentent les proportions molaires. Ajustez-les jusqu'à ce que tous les compteurs indiquent « = ».<br>
+    <b>Ions :</b> pour les réactions ioniques, la <b>charge totale</b> doit également se conserver (même somme de charges des deux côtés de la flèche).
+  </div>
+</div>
+
+<script>
+const eqData = [
+  { type: "mol", left: [ { form: "N₂", atoms: { N: 2 } }, { form: "H₂", atoms: { H: 2 } } ], right: [ { form: "NH₃", atoms: { N: 1, H: 3 } } ] },
+  { type: "mol", left: [ { form: "CH₄", atoms: { C: 1, H: 4 } }, { form: "O₂", atoms: { O: 2 } } ], right: [ { form: "CO₂", atoms: { C: 1, O: 2 } }, { form: "H₂O", atoms: { H: 2, O: 1 } } ] },
+  { type: "mol", left: [ { form: "Fe", atoms: { Fe: 1 } }, { form: "O₂", atoms: { O: 2 } } ], right: [ { form: "Fe₂O₃", atoms: { Fe: 2, O: 3 } } ] },
+  { type: "mol", left: [ { form: "H₂", atoms: { H: 2 } }, { form: "O₂", atoms: { O: 2 } } ], right: [ { form: "H₂O", atoms: { H: 2, O: 1 } } ] },
+  { type: "mol", left: [ { form: "C₃H₈", atoms: { C: 3, H: 8 } }, { form: "O₂", atoms: { O: 2 } } ], right: [ { form: "CO₂", atoms: { C: 1, O: 2 } }, { form: "H₂O", atoms: { H: 2, O: 1 } } ] },
+  { type: "mol", left: [ { form: "Al", atoms: { Al: 1 } }, { form: "O₂", atoms: { O: 2 } } ], right: [ { form: "Al₂O₃", atoms: { Al: 2, O: 3 } } ] },
+  { type: "mol", left: [ { form: "Na", atoms: { Na: 1 } }, { form: "H₂O", atoms: { H: 2, O: 1 } } ], right: [ { form: "NaOH", atoms: { Na: 1, O: 1, H: 1 } }, { form: "H₂", atoms: { H: 2 } } ] },
+  { type: "mol", left: [ { form: "KClO₃", atoms: { K: 1, Cl: 1, O: 3 } } ], right: [ { form: "KCl", atoms: { K: 1, Cl: 1 } }, { form: "O₂", atoms: { O: 2 } } ] },
+  { type: "mol", left: [ { form: "C₂H₆", atoms: { C: 2, H: 6 } }, { form: "O₂", atoms: { O: 2 } } ], right: [ { form: "CO₂", atoms: { C: 1, O: 2 } }, { form: "H₂O", atoms: { H: 2, O: 1 } } ] },
+  { type: "mol", left: [ { form: "P₄", atoms: { P: 4 } }, { form: "O₂", atoms: { O: 2 } } ], right: [ { form: "P₄O₁₀", atoms: { P: 4, O: 10 } } ] },
+  { type: "ion", left: [ { form: "Ag⁺", atoms: { Ag: 1, charge: 1 } }, { form: "Cl⁻", atoms: { Cl: 1, charge: -1 } } ], right: [ { form: "AgCl", atoms: { Ag: 1, Cl: 1 } } ] },
+  { type: "ion", left: [ { form: "Cu²⁺", atoms: { Cu: 1, charge: 2 } }, { form: "OH⁻", atoms: { O: 1, H: 1, charge: -1 } } ], right: [ { form: "Cu(OH)₂", atoms: { Cu: 1, O: 2, H: 2 } } ] },
+  { type: "ion", left: [ { form: "Zn", atoms: { Zn: 1 } }, { form: "Ag⁺", atoms: { Ag: 1, charge: 1 } } ], right: [ { form: "Zn²⁺", atoms: { Zn: 1, charge: 2 } }, { form: "Ag", atoms: { Ag: 1 } } ] },
+  { type: "ion", left: [ { form: "Fe²⁺", atoms: { Fe: 1, charge: 2 } }, { form: "MnO₄⁻", atoms: { Mn: 1, O: 4, charge: -1 } }, { form: "H⁺", atoms: { H: 1, charge: 1 } } ], right: [ { form: "Fe³⁺", atoms: { Fe: 1, charge: 3 } }, { form: "Mn²⁺", atoms: { Mn: 1, charge: 2 } }, { form: "H₂O", atoms: { H: 2, O: 1 } } ] }
+];
+
+let curEqIdx = -1;
+let curEq = null;
+let coeffs = { L: [], R: [] };
+
+function loadRandomEq() {
+  const includeIons = document.getElementById('chkIons').checked;
+  const pool = includeIons ? eqData : eqData.filter(e => e.type !== 'ion');
+  const newEq = pool[Math.floor(Math.random() * pool.length)];
+  const newIdx = eqData.indexOf(newEq);
+  
+  if (newIdx === curEqIdx && pool.length > 1) {
+    loadRandomEq();
+    return;
+  }
+  loadEq(newIdx);
+}
+
+function loadEq(idx) {
+  curEqIdx = idx;
+  curEq = eqData[idx];
+  coeffs.L = curEq.left.map(() => 1);
+  coeffs.R = curEq.right.map(() => 1);
+  render();
+}
+
+function changeCoeff(side, idx, delta) {
+  if (side === 'L') {
+    coeffs.L[idx] = Math.max(1, Math.min(9, coeffs.L[idx] + delta));
+  } else {
+    coeffs.R[idx] = Math.max(1, Math.min(9, coeffs.R[idx] + delta));
+  }
+  render();
+}
+
+function calcAtoms() {
+  const counts = { L: {}, R: {} };
+  const allAtoms = new Set();
+  
+  curEq.left.forEach((mol, i) => {
+    for (let a in mol.atoms) {
+      counts.L[a] = (counts.L[a] || 0) + mol.atoms[a] * coeffs.L[i];
+      allAtoms.add(a);
+    }
+  });
+  curEq.right.forEach((mol, i) => {
+    for (let a in mol.atoms) {
+      counts.R[a] = (counts.R[a] || 0) + mol.atoms[a] * coeffs.R[i];
+      allAtoms.add(a);
+    }
+  });
+  return { counts, allAtoms: Array.from(allAtoms).sort() };
+}
+
+function render() {
+  const eqC = document.getElementById('eqContainer');
+  eqC.innerHTML = '';
+
+  const createSide = (mols, sideCoeffs, sideName) => {
+    mols.forEach((mol, i) => {
+      if (i > 0) {
+        const plus = document.createElement('div');
+        plus.textContent = '+';
+        eqC.appendChild(plus);
+      }
+      const d = document.createElement('div');
+      d.className = 'molecule';
+      d.innerHTML = `
+        <div class="coeff-ctrl">
+          <button class="btn-c" onclick="changeCoeff('${sideName}', ${i}, 1)">▲</button>
+          <div class="coeff-val">${sideCoeffs[i]}</div>
+          <button class="btn-c" onclick="changeCoeff('${sideName}', ${i}, -1)">▼</button>
+        </div>
+        <div class="formula">${mol.form}</div>
+      `;
+      eqC.appendChild(d);
+    });
+  };
+
+  createSide(curEq.left, coeffs.L, 'L');
+  const arr = document.createElement('div');
+  arr.className = 'arrow';
+  arr.textContent = '⟶';
+  eqC.appendChild(arr);
+  createSide(curEq.right, coeffs.R, 'R');
+
+  const { counts, allAtoms } = calcAtoms();
+  const balC = document.getElementById('balContainer');
+  balC.innerHTML = '';
+  
+  let isBalanced = true;
+  
+  allAtoms.forEach(a => {
+    const l = counts.L[a] || 0;
+    const r = counts.R[a] || 0;
+    const balanced = l === r;
+    if (!balanced) isBalanced = false;
+    
+    const isCharge = (a === 'charge');
+    const title = isCharge ? 'Charge globale' : `Atomes de ${a}`;
+    
+    const d = document.createElement('div');
+    d.className = 'balance';
+    d.innerHTML = `
+      <div class="bal-title">${title}</div>
+      <div class="bal-row">
+        <div class="bal-num" style="color:${balanced?'var(--text)':'var(--coral)'}">${l}${isCharge&&l>0?'+':''}</div>
+        <div class="bal-op">${balanced ? '=' : '≠'}</div>
+        <div class="bal-num" style="color:${balanced?'var(--text)':'var(--coral)'}">${r}${isCharge&&r>0?'+':''}</div>
+      </div>
+    `;
+    balC.appendChild(d);
+  });
+
+  const st = document.getElementById('statusBox');
+  if (isBalanced) {
+    st.textContent = "✓ Équation équilibrée !";
+    st.className = "status balanced";
+  } else {
+    st.textContent = "Non équilibré";
+    st.className = "status unbalanced";
+  }
+}
+
+loadRandomEq();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Courbe de Gauss interactive — explorez μ, σ et calculez des probabilités sur intervalles.">
+  <title>Loi normale — Labo Maths &amp; Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:680px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:16px}
+    .canvas-wrap{width:100%;max-width:560px;margin:0 auto}
+    canvas{display:block;width:100%;height:auto;border-radius:8px}
+    .controls{margin-top:16px;display:flex;flex-direction:column;gap:11px}
+    .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    label{font-family:var(--mono);font-size:.84rem;min-width:80px;color:var(--muted)}
+    input[type=range]{flex:1;min-width:100px;accent-color:var(--green);cursor:pointer}
+    input[type=number]{width:70px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;
+      background:var(--bg2);color:var(--text);font-family:var(--mono);font-size:.84rem;text-align:center}
+    .val{font-family:var(--mono);font-size:.84rem;min-width:44px;text-align:right}
+    .proba-section{margin-top:14px;padding:14px;background:var(--bg2);border-radius:8px}
+    .proba-section h3{font-size:.85rem;color:var(--muted);margin-bottom:10px}
+    .proba-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;margin-bottom:12px}
+    .p-item .p-lbl{font-size:.71rem;color:var(--muted);margin-bottom:3px}
+    .p-item .p-val{font-family:var(--mono);font-size:.9rem;font-weight:bold;color:var(--green)}
+    .custom-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .custom-row label{font-size:.82rem;color:var(--muted);min-width:auto}
+    .p-custom{font-family:var(--mono);font-size:.9rem;font-weight:bold;color:var(--violet);min-width:80px}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Loi normale N(μ, σ²)</h1>
+  <div class="formula-box">\[ f(x) = \dfrac{1}{\sigma\sqrt{2\pi}}\,\exp\!\left(-\dfrac{(x-\mu)^2}{2\sigma^2}\right) \]</div>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Courbe de Gauss avec zone colorée sous la courbe"></canvas>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sMu">μ =</label>
+      <input type="range" id="sMu" min="-4" max="4" step="0.1" value="0" aria-label="Moyenne mu">
+      <span class="val" id="vMu">0.0</span>
+    </div>
+    <div class="row">
+      <label for="sSigma">σ =</label>
+      <input type="range" id="sSigma" min="0.3" max="3" step="0.05" value="1" aria-label="Écart-type sigma">
+      <span class="val" id="vSigma">1.00</span>
+    </div>
+  </div>
+  <div class="proba-section">
+    <h3>Règle empirique</h3>
+    <div class="proba-grid">
+      <div class="p-item"><div class="p-lbl">P(μ−σ &lt; X &lt; μ+σ)</div><div class="p-val" id="p1">68.27%</div></div>
+      <div class="p-item"><div class="p-lbl">P(μ−2σ &lt; X &lt; μ+2σ)</div><div class="p-val" id="p2">95.45%</div></div>
+      <div class="p-item"><div class="p-lbl">P(μ−3σ &lt; X &lt; μ+3σ)</div><div class="p-val" id="p3">99.73%</div></div>
+    </div>
+    <div class="custom-row">
+      <label>P(</label>
+      <input type="number" id="iA" value="-1" step="0.1" aria-label="Borne inférieure a">
+      <label>&lt; X &lt;</label>
+      <input type="number" id="iB" value="1" step="0.1" aria-label="Borne supérieure b">
+      <label>) =</label>
+      <span class="p-custom" id="pCustom">68.27%</span>
+    </div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+let W, H, mu = 0, sigma = 1;
+let customA = -1, customB = 1;
+
+function resize() {
+  const w = Math.min(canvas.parentElement.clientWidth, 560);
+  canvas.width = w; canvas.height = Math.round(w * 0.52);
+  W = canvas.width; H = canvas.height; draw();
+}
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+const gauss = x => Math.exp(-0.5*((x-mu)/sigma)**2) / (sigma * Math.sqrt(2*Math.PI));
+
+function erf(x) {
+  const t = 1/(1+0.3275911*Math.abs(x));
+  const poly = t*(0.254829592+t*(-0.284496736+t*(1.421413741+t*(-1.453152027+t*1.061405429))));
+  return Math.sign(x)*(1 - poly*Math.exp(-x*x));
+}
+
+function normalCDF(x) { return 0.5*(1+erf((x-mu)/(sigma*Math.sqrt(2)))); }
+
+function probInterval(a, b) { return normalCDF(b) - normalCDF(a); }
+
+function integralPixels(x1, x2, color, toX, toY, maxY) {
+  ctx.fillStyle = color; ctx.globalAlpha = 0.35;
+  ctx.beginPath();
+  const px1 = toX(x1), px2 = toX(x2);
+  ctx.moveTo(px1, toY(0));
+  for (let px = px1; px <= px2; px += 1) {
+    const x = x1 + (x2-x1)*(px-px1)/(px2-px1);
+    ctx.lineTo(px, toY(gauss(x)));
+  }
+  ctx.lineTo(px2, toY(0)); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+function draw() {
+  ctx.fillStyle = css('--bg'); ctx.fillRect(0,0,W,H);
+  const pad = {l:10, r:10, t:16, b:32};
+  const xMin = mu - 4.5*sigma, xMax = mu + 4.5*sigma;
+  const maxY = gauss(mu) * 1.12;
+
+  const toX = x => pad.l + (x-xMin)/(xMax-xMin)*(W-pad.l-pad.r);
+  const toY = y => H-pad.b - y/maxY*(H-pad.t-pad.b);
+
+  // Baseline
+  ctx.strokeStyle=css('--border'); ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,toY(0)); ctx.lineTo(W-pad.r,toY(0)); ctx.stroke();
+
+  // Colored zones
+  integralPixels(mu-sigma,  mu+sigma,  css('--green'),  toX, toY, maxY);
+  integralPixels(mu-2*sigma,mu-sigma,  css('--blue'),   toX, toY, maxY);
+  integralPixels(mu+sigma,  mu+2*sigma,css('--blue'),   toX, toY, maxY);
+  integralPixels(mu-3*sigma,mu-2*sigma,css('--violet'), toX, toY, maxY);
+  integralPixels(mu+2*sigma,mu+3*sigma,css('--violet'), toX, toY, maxY);
+
+  // Custom interval
+  const a = parseFloat(document.getElementById('iA').value) || 0;
+  const b = parseFloat(document.getElementById('iB').value) || 0;
+  if (a < b) integralPixels(a, b, css('--amber'), toX, toY, maxY);
+
+  // Curve
+  ctx.strokeStyle=css('--text'); ctx.lineWidth=2.5; ctx.setLineDash([]);
+  ctx.beginPath(); let started=false;
+  for (let px=pad.l; px<=W-pad.r; px+=1) {
+    const x = xMin + (px-pad.l)/(W-pad.l-pad.r)*(xMax-xMin);
+    const y = gauss(x);
+    started ? ctx.lineTo(px,toY(y)) : (ctx.moveTo(px,toY(y)), started=true);
+  }
+  ctx.stroke();
+
+  // σ markers
+  ctx.fillStyle=css('--muted'); ctx.font=`${Math.max(9,W*.022)}px ${css('--mono')}`;
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  [-3,-2,-1,0,1,2,3].forEach(k => {
+    const x=mu+k*sigma;
+    ctx.strokeStyle=css('--border'); ctx.lineWidth=1; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(toX(x),toY(0)-2); ctx.lineTo(toX(x),H-pad.b); ctx.stroke();
+    ctx.setLineDash([]);
+    const lbl = k===0?'μ': k>0?`μ+${k}σ`:`μ${k}σ`;
+    ctx.fillText(lbl, toX(x), H-pad.b+4);
+  });
+
+  updateProba();
+}
+
+function updateProba() {
+  document.getElementById('p1').textContent = (probInterval(mu-sigma, mu+sigma)*100).toFixed(2)+'%';
+  document.getElementById('p2').textContent = (probInterval(mu-2*sigma, mu+2*sigma)*100).toFixed(2)+'%';
+  document.getElementById('p3').textContent = (probInterval(mu-3*sigma, mu+3*sigma)*100).toFixed(2)+'%';
+  const a = parseFloat(document.getElementById('iA').value) || 0;
+  const b = parseFloat(document.getElementById('iB').value) || 0;
+  document.getElementById('pCustom').textContent = a<b ? (probInterval(a,b)*100).toFixed(2)+'%' : '—';
+}
+
+document.getElementById('sMu').addEventListener('input', function() {
+  mu=+this.value; document.getElementById('vMu').textContent=mu.toFixed(1); draw();
+});
+document.getElementById('sSigma').addEventListener('input', function() {
+  sigma=+this.value; document.getElementById('vSigma').textContent=sigma.toFixed(2); draw();
+});
+document.getElementById('iA').addEventListener('input', draw);
+document.getElementById('iB').addEventListener('input', draw);
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

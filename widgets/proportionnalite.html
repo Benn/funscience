@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Tableau de proportionnalité interactif avec représentation graphique et coefficient k.">
+  <title>Proportionnalité — Labo Maths &amp; Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:680px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:16px}
+    .canvas-wrap{width:100%;max-width:480px;margin:0 auto}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;cursor:crosshair}
+    .controls{margin-top:16px;display:flex;flex-direction:column;gap:12px}
+    .row{display:flex;align-items:center;gap:10px}
+    label{font-family:var(--mono);font-size:.84rem;min-width:130px;color:var(--muted)}
+    input[type=range]{flex:1;accent-color:var(--green);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.84rem;min-width:50px;text-align:right}
+    .table-wrap{margin-top:18px;overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.88rem}
+    th,td{padding:9px 14px;text-align:center;border:1px solid var(--border)}
+    th{background:var(--bg2);color:var(--muted);font-weight:normal;font-size:.8rem}
+    td.x-val{color:var(--blue);font-weight:bold}
+    td.y-val{color:var(--green);font-weight:bold}
+    .info{margin-top:14px;background:var(--bg2);border-radius:8px;padding:14px;
+      font-family:var(--mono);font-size:.88rem;line-height:2}
+    .info b{color:var(--green)}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Proportionnalité</h1>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Droite de proportionnalité y = kx passant par l'origine"></canvas>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sK">Coefficient k =</label>
+      <input type="range" id="sK" min="0.1" max="5" step="0.05" value="1.5" aria-label="Coefficient de proportionnalité k">
+      <span class="val" id="vK">1.50</span>
+    </div>
+    <div class="row">
+      <label for="sX">Point x =</label>
+      <input type="range" id="sX" min="0.5" max="6" step="0.1" value="3" aria-label="Valeur de x">
+      <span class="val" id="vX">3.0</span>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>x</th><th id="th1">1</th><th id="th2">2</th><th id="th3">3</th><th id="th4" style="background:rgba(29,158,117,.1)">x</th></tr></thead>
+      <tbody>
+        <tr><th>y = kx</th><td id="td1" class="y-val">—</td><td id="td2" class="y-val">—</td><td id="td3" class="y-val">—</td><td id="td4" class="y-val" style="color:var(--coral)">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div style="margin-top:14px; text-align:center;">
+    <button id="btnAnim" style="padding:8px 20px; background:var(--green); color:#fff; border:none; border-radius:8px; font-family:var(--sans); font-size:.9rem; cursor:pointer; transition:opacity .15s;">▶ Animer la construction</button>
+  </div>
+  <div class="info" id="infoBox"></div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const RANGE  = 7;
+let W, sc, ox, oy, k=1.5, xP=3, animating=false, rafId;
+
+function resize() {
+  const size=Math.min(canvas.parentElement.clientWidth,480);
+  canvas.width=canvas.height=W=size;
+  sc=W/(2*RANGE); ox=0; oy=W; draw();
+}
+const toX = x => ox+x*sc*0.9+sc;
+const toY = y => oy-y*sc*0.9-sc;
+const css  = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function drawGrid() {
+  ctx.strokeStyle=css('--border'); ctx.lineWidth=1;
+  for(let i=0;i<=RANGE+1;i++){
+    ctx.beginPath();ctx.moveTo(toX(i),0);ctx.lineTo(toX(i),W);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,toY(i));ctx.lineTo(W,toY(i));ctx.stroke();
+  }
+}
+
+function drawAxes() {
+  ctx.strokeStyle=css('--text'); ctx.lineWidth=1.8; ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(toX(0),0);ctx.lineTo(toX(0),W);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,toY(0));ctx.lineTo(W,toY(0));ctx.stroke();
+  ctx.fillStyle=css('--muted'); ctx.font=`${Math.round(Math.max(9,sc*.38))}px ${css('--mono')}`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(let i=1;i<=6;i++){
+    ctx.fillText(i,toX(i),toY(0)+13);
+    ctx.fillText(i,toX(0)-13,toY(i));
+  }
+  ctx.fillText('x',W-10,toY(0)+13);
+  ctx.fillText('y',toX(0)-12,10);
+  ctx.fillText('O',toX(0)-10,toY(0)+13);
+}
+
+function draw() {
+  ctx.fillStyle=css('--bg'); ctx.fillRect(0,0,W,W);
+  drawGrid(); drawAxes();
+
+  // Line y=kx
+  ctx.strokeStyle=css('--green'); ctx.lineWidth=2.5; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(toX(0),toY(0));
+  const xEnd=animating ? Math.min(xP, (RANGE)/k, RANGE) : (Math.min(RANGE,(RANGE)/k)||RANGE);
+  ctx.lineTo(toX(xEnd),toY(k*xEnd)); ctx.stroke();
+
+  // Moving point
+  const yP=k*xP;
+  if(yP<=RANGE+.5) {
+    ctx.strokeStyle=css('--blue'); ctx.lineWidth=1; ctx.setLineDash([4,3]);
+    ctx.beginPath();ctx.moveTo(toX(xP),toY(0));ctx.lineTo(toX(xP),toY(yP));ctx.stroke();
+    ctx.beginPath();ctx.moveTo(toX(0),toY(yP));ctx.lineTo(toX(xP),toY(yP));ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle=css('--coral');
+    ctx.beginPath();ctx.arc(toX(xP),toY(yP),6,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=css('--coral');
+    ctx.font=`bold ${Math.round(sc*.42)}px ${css('--sans')}`;
+    ctx.textAlign='left'; ctx.textBaseline='bottom';
+    ctx.fillText(`(${xP.toFixed(1)};${yP.toFixed(2)})`,toX(xP)+8,toY(yP)-6);
+  }
+
+  // Label
+  ctx.fillStyle=css('--green');
+  ctx.font=`bold ${Math.round(sc*.42)}px ${css('--sans')}`;
+  ctx.textAlign='left'; ctx.textBaseline='bottom';
+  const lx=Math.min(4,(RANGE*.55)/k);
+  ctx.fillText(`y = ${k.toFixed(2)}x`,toX(lx)+5,toY(k*lx)-6);
+
+  updateTable();
+  updateInfo();
+}
+
+function updateTable() {
+  [1,2,3].forEach((x,i)=>{
+    document.getElementById(`th${i+1}`).textContent=x;
+    if (!animating || xP >= x) {
+      document.getElementById(`td${i+1}`).textContent=(k*x).toFixed(2);
+    } else {
+      document.getElementById(`td${i+1}`).textContent="—";
+    }
+  });
+  document.getElementById('th4').textContent=xP.toFixed(1);
+  document.getElementById('td4').textContent=(k*xP).toFixed(2);
+}
+
+function updateInfo() {
+  const yP=k*xP;
+  document.getElementById('infoBox').innerHTML=
+    `<b>y = ${k.toFixed(2)} × x</b> &nbsp;(coefficient k = ${k.toFixed(2)})<br>` +
+    `Si x est multiplié par 2 → y est multiplié par 2<br>` +
+    `Si x est divisé par 3 → y est divisé par 3<br>` +
+    `Pour x = ${xP.toFixed(1)} : y = ${k.toFixed(2)} × ${xP.toFixed(1)} = <b>${yP.toFixed(3)}</b>`;
+}
+
+canvas.addEventListener('click', function(e) {
+  if (animating) { animating=false; cancelAnimationFrame(rafId); }
+  const rect=canvas.getBoundingClientRect();
+  const px=(e.clientX-rect.left)*(W/rect.width);
+  const x=Math.max(0.5,Math.min(6,(px-toX(0))/sc/0.9));
+  xP=parseFloat(x.toFixed(1));
+  document.getElementById('sX').value=xP;
+  document.getElementById('vX').textContent=xP.toFixed(1);
+  draw();
+});
+
+function stepAnim() {
+  xP += 0.05;
+  if (xP >= 6) { xP = 6; animating = false; }
+  document.getElementById('sX').value=xP;
+  document.getElementById('vX').textContent=xP.toFixed(1);
+  draw();
+  if (animating) rafId = requestAnimationFrame(stepAnim);
+}
+
+document.getElementById('btnAnim').addEventListener('click', function() {
+  animating = true;
+  xP = 0;
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(stepAnim);
+});
+
+document.getElementById('sK').addEventListener('input',function(){k=+this.value;document.getElementById('vK').textContent=k.toFixed(2);if(animating)animating=false;draw();});
+document.getElementById('sX').addEventListener('input',function(){xP=+this.value;document.getElementById('vX').textContent=xP.toFixed(1);if(animating)animating=false;draw();});
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
+window.addEventListener('resize',resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

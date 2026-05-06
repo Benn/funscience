@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Modèle planétaire de l'atome de Bohr (Z de 1 à 20).">
+  <title>Modèle de Bohr — Labo Maths & Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;--turquoise:#14B8A6;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:700px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:12px}
+    .canvas-wrap{width:100%;margin:0 auto;position:relative}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;background:var(--bg2)}
+    .controls{margin-top:18px;display:flex;flex-wrap:wrap;gap:12px}
+    .row{display:flex;align-items:center;gap:10px;flex:1;min-width:250px}
+    label{font-family:var(--mono);font-size:.85rem;min-width:140px;color:var(--muted)}
+    input[type=range]{flex:1;accent-color:var(--turquoise);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.85rem;min-width:20px;text-align:right}
+    .info{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:8px;
+      background:var(--bg2);border-radius:8px;padding:14px;text-align:center}
+    .info-item .lbl{font-size:.75rem;color:var(--muted);margin-bottom:4px;font-family:var(--mono)}
+    .info-item .v{font-family:var(--mono);font-size:1rem;font-weight:bold}
+    .element-card { display: flex; align-items: center; justify-content: center; gap: 15px; margin-bottom: 12px; }
+    .symbol-box { background: var(--turquoise); color: #fff; width: 60px; height: 60px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--sans); }
+    .symbol-sym { font-size: 1.8rem; font-weight: bold; line-height: 1; }
+    .symbol-z { font-size: 0.8rem; font-family: var(--mono); opacity: 0.9; }
+    .element-name { font-size: 1.5rem; font-weight: bold; }
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+    .config-str{font-family:var(--mono);font-size:1rem;color:var(--turquoise);font-weight:bold;margin-top:4px}
+    .pedagogy{background:var(--bg2);border-left:4px solid var(--turquoise);border-radius:0 8px 8px 0;
+      padding:12px 16px;margin-top:16px;font-size:.88rem;line-height:1.7;}
+    .pedagogy b{color:var(--turquoise);}
+</style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Modèle Atomique de Bohr</h1>
+  <div class="formula-box">\[ \text{K}(n{=}1):\max 2\,e^- \quad \text{L}(n{=}2):\max 8\,e^- \quad \text{M}(n{=}3):\max 8\,e^- \quad \text{N}(n{=}4):\max 2\,e^- \]</div>
+  <div class="element-card">
+    <div class="symbol-box">
+      <div class="symbol-z" id="cZ">6</div>
+      <div class="symbol-sym" id="cSym">C</div>
+    </div>
+    <div class="element-name" id="cName">Carbone</div>
+  </div>
+  <div style="text-align:center"><div class="config-str" id="cConfig">K² L⁴</div></div>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Animation du noyau et des électrons orbitant sur les couches K, L, M, N."></canvas>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sZ">Numéro atomique (Z) =</label>
+      <input type="range" id="sZ" min="1" max="20" step="1" value="6">
+      <span class="val" id="vZ">6</span>
+    </div>
+  </div>
+  <div class="info">
+    <div class="info-item">
+      <div class="lbl">Couche K (n=1)</div>
+      <div class="v" id="iK" style="color:var(--turquoise)">2 e⁻</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Couche L (n=2)</div>
+      <div class="v" id="iL" style="color:var(--blue)">4 e⁻</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Couche M (n=3)</div>
+      <div class="v" id="iM" style="color:var(--green)">0 e⁻</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">Couche N (n=4)</div>
+      <div class="v" id="iN" style="color:var(--violet)">0 e⁻</div>
+    </div>
+  </div>
+  <div class="pedagogy">
+    <b>Modèle de Bohr (1913) :</b> les électrons gravitent autour du noyau sur des <b>couches d'énergie</b> (K, L, M, N…). Ils se remplissent de l'intérieur vers l'extérieur, en respectant la capacité maximale de chaque couche.<br>
+    <b>Z (numéro atomique) :</b> nombre de protons dans le noyau = nombre d'électrons dans l'atome neutre. Faire varier Z, c'est changer d'élément chimique.<br>
+    <b>Couche de valence :</b> les électrons de la dernière couche occupée gouvernent les propriétés chimiques — c'est pourquoi les éléments d'une même colonne du tableau périodique se ressemblent.
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+const elements = [
+  {z:1, sym:'H', name:'Hydrogène'}, {z:2, sym:'He', name:'Hélium'},
+  {z:3, sym:'Li', name:'Lithium'}, {z:4, sym:'Be', name:'Béryllium'}, {z:5, sym:'B', name:'Bore'},
+  {z:6, sym:'C', name:'Carbone'}, {z:7, sym:'N', name:'Azote'}, {z:8, sym:'O', name:'Oxygène'},
+  {z:9, sym:'F', name:'Fluor'}, {z:10, sym:'Ne', name:'Néon'},
+  {z:11, sym:'Na', name:'Sodium'}, {z:12, sym:'Mg', name:'Magnésium'}, {z:13, sym:'Al', name:'Aluminium'},
+  {z:14, sym:'Si', name:'Silicium'}, {z:15, sym:'P', name:'Phosphore'}, {z:16, sym:'S', name:'Soufre'},
+  {z:17, sym:'Cl', name:'Chlore'}, {z:18, sym:'Ar', name:'Argon'},
+  {z:19, sym:'K', name:'Potassium'}, {z:20, sym:'Ca', name:'Calcium'}
+];
+
+let W, H;
+let Z = 6;
+let time = 0;
+let rafId;
+
+function getElectrons(z) {
+  let k = Math.min(2, z); z -= k;
+  let l = Math.min(8, z); z -= l;
+  let m = Math.min(8, z); z -= m;
+  let n = Math.min(2, z);
+  return [k, l, m, n];
+}
+
+function updateUI() {
+  const el = elements[Z-1];
+  document.getElementById('cZ').textContent = el.z;
+  document.getElementById('cSym').textContent = el.sym;
+  document.getElementById('cName').textContent = el.name;
+
+  const [k, l, m, n] = getElectrons(Z);
+  document.getElementById('iK').textContent = k + ' e⁻';
+  document.getElementById('iK').style.opacity = k>0 ? 1 : 0.3;
+  document.getElementById('iL').textContent = l + ' e⁻';
+  document.getElementById('iL').style.opacity = l>0 ? 1 : 0.3;
+  document.getElementById('iM').textContent = m + ' e⁻';
+  document.getElementById('iM').style.opacity = m>0 ? 1 : 0.3;
+  document.getElementById('iN').textContent = n + ' e⁻';
+  document.getElementById('iN').style.opacity = n>0 ? 1 : 0.3;
+
+  const sup = n => n.toString().replace(/[0-9]/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+d]);
+  const parts = [];
+  if (k>0) parts.push('K' + sup(k));
+  if (l>0) parts.push('L' + sup(l));
+  if (m>0) parts.push('M' + sup(m));
+  if (n>0) parts.push('N' + sup(n));
+  document.getElementById('cConfig').textContent = parts.join(' ');
+}
+
+function resize() {
+  const size = Math.min(canvas.parentElement.clientWidth, 700);
+  W = canvas.width = size;
+  H = canvas.height = size * 0.8;
+}
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  const cx = W/2;
+  const cy = H/2;
+  
+  const maxR = Math.min(W, H) / 2 - 20;
+  // Radii for shells
+  const radii = [maxR * 0.25, maxR * 0.5, maxR * 0.75, maxR * 1.0];
+  const colors = [css('--turquoise'), css('--blue'), css('--green'), css('--violet')];
+  const speeds = [0.03, 0.02, 0.015, 0.01];
+
+  const shells = getElectrons(Z);
+  
+  // Draw nucleus
+  ctx.fillStyle = css('--turquoise');
+  ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = `bold 12px ${css('--sans')}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(Z > 1 ? Z+'p⁺' : 'p⁺', cx, cy - 6);
+  ctx.fillText(Z > 1 ? Z+'n⁰' : '0', cx, cy + 6); // Approximation for neutrons
+
+  // Draw shells and electrons
+  for (let s=0; s<4; s++) {
+    if (shells[s] === 0) continue;
+    const r = radii[s];
+    
+    // Draw orbit path
+    ctx.strokeStyle = css('--border');
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
+    
+    // Draw electrons
+    const count = shells[s];
+    for (let e=0; e<count; e++) {
+      // distribute them evenly, add rotation based on time
+      const angle = (e / count) * Math.PI * 2 + time * speeds[s];
+      const ex = cx + Math.cos(angle) * r;
+      const ey = cy + Math.sin(angle) * r;
+      
+      ctx.fillStyle = colors[s];
+      ctx.beginPath(); ctx.arc(ex, ey, 6, 0, Math.PI*2); ctx.fill();
+      
+      ctx.fillStyle = css('--bg');
+      ctx.font = `bold 10px ${css('--sans')}`;
+      ctx.fillText('-', ex, ey + 1); // minus sign
+    }
+  }
+}
+
+function loop() {
+  time += 1;
+  draw();
+  rafId = requestAnimationFrame(loop);
+}
+
+document.getElementById('sZ').addEventListener('input', function() {
+  Z = +this.value; 
+  document.getElementById('vZ').textContent = Z;
+  updateUI();
+});
+
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+resize();
+updateUI();
+loop();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

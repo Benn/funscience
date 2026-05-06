@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Cercle trigonométrique interactif — sin, cos, tan animés avec déroulement de la courbe.">
+  <title>Cercle trigonométrique — Labo Maths &amp; Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:720px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:16px}
+    .canvas-wrap{width:100%;margin:0 auto}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;cursor:crosshair}
+    .controls{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+    .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    label{font-family:var(--mono);font-size:.85rem;min-width:70px;color:var(--muted)}
+    input[type=range]{flex:1;min-width:120px;accent-color:var(--green);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.85rem;min-width:60px;text-align:right}
+    .info{margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+      background:var(--bg2);border-radius:8px;padding:14px;text-align:center}
+    .info-item .lbl{font-size:.72rem;color:var(--muted);margin-bottom:4px}
+    .info-item .v{font-family:var(--mono);font-size:1rem;font-weight:bold}
+    .toggle-row{display:flex;gap:8px;flex-wrap:wrap}
+    .tog{padding:6px 14px;border:1px solid var(--border);border-radius:16px;
+      background:transparent;color:var(--muted);font-family:var(--mono);font-size:.8rem;cursor:pointer;transition:all .15s}
+    .tog.on{color:#fff;border-color:transparent}
+    .tog.on.sin{background:var(--coral)} .tog.on.cos{background:var(--blue)} .tog.on.curve{background:var(--green)}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Cercle trigonométrique</h1>
+  <div class="formula-box">\[ \cos^2\theta + \sin^2\theta = 1 \qquad \tan\theta = \dfrac{\sin\theta}{\cos\theta} \]</div>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Cercle trigonométrique avec sin, cos, tan de l'angle θ"></canvas>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sTheta">θ =</label>
+      <input type="range" id="sTheta" min="0" max="6.2832" step="0.01" value="0.8" aria-label="Angle theta en radians">
+      <span class="val" id="vTheta">0.80 rad</span>
+    </div>
+    <div class="toggle-row">
+      <button class="tog sin on"  id="togSin"  aria-pressed="true">sin (rouge)</button>
+      <button class="tog cos on"  id="togCos"  aria-pressed="true">cos (bleu)</button>
+      <button class="tog curve on" id="togCurve" aria-pressed="true">Courbes défilantes</button>
+    </div>
+  </div>
+  <div class="info">
+    <div class="info-item">
+      <div class="lbl" style="color:var(--coral)">sin θ</div>
+      <div class="v"   style="color:var(--coral)" id="iSin">—</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl" style="color:var(--blue)">cos θ</div>
+      <div class="v"   style="color:var(--blue)"  id="iCos">—</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl" style="color:var(--amber)">tan θ</div>
+      <div class="v"   style="color:var(--amber)" id="iTan">—</div>
+    </div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+let W, H, R, cx, cy, theta = 0.8;
+let showSin = true, showCos = true, showCurve = true;
+
+function resize() {
+  const w = canvas.parentElement.clientWidth;
+  canvas.width  = w;
+  canvas.height = Math.round(w * 0.55);
+  W = canvas.width; H = canvas.height;
+  R = Math.min(W * 0.28, H * 0.42);
+  cx = W * 0.30; cy = H * 0.5;
+  draw();
+}
+
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function drawGrid() {
+  ctx.strokeStyle = css('--border'); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(cx+R*1.1,cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,0); ctx.lineTo(cx,H); ctx.stroke();
+}
+
+function draw() {
+  ctx.fillStyle = css('--bg'); ctx.fillRect(0,0,W,H);
+  drawGrid();
+
+  // Unit circle
+  ctx.strokeStyle = css('--border'); ctx.lineWidth = 1.5; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.stroke();
+
+  const px = cx + R * Math.cos(theta);
+  const py = cy - R * Math.sin(theta);
+
+  // Radius
+  ctx.strokeStyle = css('--text'); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(px,py); ctx.stroke();
+
+  if (showCos) {
+    ctx.strokeStyle = css('--blue'); ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(px,cy); ctx.stroke();
+    ctx.fillStyle = css('--blue');
+    ctx.font = `bold ${Math.round(R*.15)}px ${css('--mono')}`;
+    ctx.textAlign='center'; ctx.textBaseline='bottom';
+    ctx.fillText('cos θ', (cx+px)/2, cy-4);
+  }
+
+  if (showSin) {
+    ctx.strokeStyle = css('--coral'); ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(px,cy); ctx.lineTo(px,py); ctx.stroke();
+    ctx.fillStyle = css('--coral');
+    ctx.font = `bold ${Math.round(R*.15)}px ${css('--mono')}`;
+    ctx.textAlign = px > cx ? 'left' : 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('sin θ', px + (px>cx?5:-5), (cy+py)/2);
+  }
+
+  // Point on circle
+  ctx.fillStyle = css('--text');
+  ctx.beginPath(); ctx.arc(px,py,5,0,Math.PI*2); ctx.fill();
+
+  // Tangent line for tan
+  const c2 = Math.cos(theta);
+  if (Math.abs(c2) > 0.05) {
+    const tanV = Math.tan(theta);
+    const tx2 = cx + R; const ty2 = cy - R * tanV;
+    ctx.strokeStyle = css('--amber'); ctx.lineWidth = 2; ctx.setLineDash([4,3]);
+    ctx.beginPath(); ctx.moveTo(cx+R,cy); ctx.lineTo(tx2,ty2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  if (showCurve) drawCurves(px, py);
+
+  // Angle arc
+  ctx.strokeStyle = css('--green'); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx,cy,R*0.25,0,-theta,true); ctx.stroke();
+  ctx.fillStyle=css('--green');
+  ctx.font=`${Math.round(R*.14)}px ${css('--sans')}`;
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillText('θ', cx+R*.28*Math.cos(theta/2), cy-R*.28*Math.sin(theta/2));
+
+  // Axes labels
+  ctx.fillStyle=css('--muted'); ctx.font=`${Math.round(R*.14)}px ${css('--mono')}`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('1',cx+R+8,cy+12); ctx.fillText('-1',cx-R-8,cy+12);
+  ctx.fillText('1',cx+10,cy-R);   ctx.fillText('-1',cx+14,cy+R);
+
+  updateInfo();
+}
+
+function drawCurves(px, py) {
+  const xOff = cx + R * 1.15;
+  const xW   = W - xOff - 8;
+  if (xW < 20) return;
+  const xScale = xW / (Math.PI * 2);
+
+  ctx.strokeStyle = css('--border'); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(xOff, cy); ctx.lineTo(W, cy); ctx.stroke();
+
+  // sin curve
+  if (showSin) {
+    ctx.strokeStyle = css('--coral'); ctx.lineWidth = 1.5; ctx.setLineDash([]);
+    ctx.beginPath();
+    for (let t=0; t<=Math.PI*2; t+=0.05) {
+      const x = xOff + t * xScale;
+      const y = cy - Math.sin(t) * R;
+      t===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+
+  // cos curve
+  if (showCos) {
+    ctx.strokeStyle = css('--blue'); ctx.lineWidth = 1.5; ctx.setLineDash([3,3]);
+    ctx.beginPath();
+    for (let t=0; t<=Math.PI*2; t+=0.05) {
+      const x = xOff + t * xScale;
+      const y = cy - Math.cos(t) * R;
+      t===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // Cursor on curves
+  const xCur = xOff + theta * xScale;
+  if (showSin) {
+    ctx.fillStyle = css('--coral');
+    ctx.beginPath(); ctx.arc(xCur, cy - Math.sin(theta)*R, 4, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = css('--coral'); ctx.lineWidth = 1; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(xCur, cy - Math.sin(theta)*R); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (showCos) {
+    ctx.fillStyle = css('--blue');
+    ctx.beginPath(); ctx.arc(xCur, cy - Math.cos(theta)*R, 4, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.strokeStyle = css('--text'); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(xCur,cy-R*.5); ctx.lineTo(xCur,cy+R*.5); ctx.stroke();
+}
+
+function updateInfo() {
+  const s = Math.sin(theta), c2 = Math.cos(theta), t2 = Math.tan(theta);
+  document.getElementById('iSin').textContent = s.toFixed(4);
+  document.getElementById('iCos').textContent = c2.toFixed(4);
+  document.getElementById('iTan').textContent = Math.abs(c2) < 0.01 ? '∞' : t2.toFixed(4);
+  document.getElementById('vTheta').textContent =
+    `${theta.toFixed(2)} rad (${(theta*180/Math.PI).toFixed(1)}°)`;
+}
+
+document.getElementById('sTheta').addEventListener('input', function() {
+  theta = +this.value; draw();
+});
+
+canvas.addEventListener('click', function(e) {
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (W / rect.width) - cx;
+  const my = cy - (e.clientY - rect.top) * (H / rect.height);
+  theta = ((Math.atan2(my, mx) % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
+  document.getElementById('sTheta').value = theta;
+  draw();
+});
+
+function makeToggle(id, varName, cls) {
+  document.getElementById(id).addEventListener('click', function() {
+    if(varName==='sin') showSin=!showSin, this.classList.toggle('on',showSin), this.setAttribute('aria-pressed',showSin);
+    if(varName==='cos') showCos=!showCos, this.classList.toggle('on',showCos), this.setAttribute('aria-pressed',showCos);
+    if(varName==='curve') showCurve=!showCurve, this.classList.toggle('on',showCurve), this.setAttribute('aria-pressed',showCurve);
+    draw();
+  });
+}
+makeToggle('togSin','sin'); makeToggle('togCos','cos'); makeToggle('togCurve','curve');
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

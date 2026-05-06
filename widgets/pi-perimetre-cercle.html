@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Déroulement interactif d'un cercle pour comprendre son périmètre (π × d).">
+  <title>Périmètre du Cercle — Labo Maths & Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;--turquoise:#14B8A6;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:750px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:16px}
+    .canvas-wrap{width:100%;margin:0 auto;position:relative}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;background:var(--bg2)}
+    .controls{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+    .row{display:flex;align-items:center;gap:10px}
+    label{font-family:var(--mono);font-size:.85rem;min-width:110px;color:var(--muted)}
+    input[type=range]{flex:1;accent-color:var(--blue);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.85rem;min-width:44px;text-align:right}
+    .info{margin-top:16px;background:var(--bg2);border-radius:8px;padding:14px;text-align:center;display:flex;flex-direction:column;gap:8px}
+    .info-line{font-family:var(--mono);font-size:1.1rem;font-weight:bold}
+    .btn-anim{margin-top:14px;padding:8px 20px;background:var(--blue);color:#fff;
+      border:none;border-radius:8px;font-family:var(--sans);font-size:.9rem;cursor:pointer;
+      transition:opacity .15s; width: 100%; font-weight:bold;}
+    .btn-anim:hover{opacity:.85}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Déroulement du cercle (Le nombre π)</h1>
+  <div class="formula-box">\[ P = 2\pi r = \pi d \]</div>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Un cercle roule sur une règle pour dérouler son périmètre"></canvas>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sD">Diamètre (d) =</label>
+      <input type="range" id="sD" min="1" max="4" step="0.5" value="2">
+      <span class="val" id="vD">2.0</span>
+    </div>
+  </div>
+  <div class="info">
+    <div class="info-line" style="color:var(--blue)">
+      Périmètre = π × <span id="iD">2.0</span> = <span id="iP">6.28</span>
+    </div>
+    <div style="font-size: 0.85rem; color: var(--muted); margin-top: 4px;">
+      Le cercle fait exactement 1 tour. On voit qu'il parcourt <b>un peu plus de 3 fois son diamètre</b> (≈ 3,14). C'est ça, Pi !
+    </div>
+  </div>
+  <button class="btn-anim" id="btnAnim">▶ Dérouler (1 tour complet)</button>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+let W, H, diam = 2;
+let animProg = 0, animDir = 0, rafId;
+
+function resize() {
+  const size = Math.min(canvas.parentElement.clientWidth, 700);
+  W = canvas.width = size;
+  H = canvas.height = size * 0.35;
+  draw();
+}
+
+function updateInfo() {
+  document.getElementById('iD').textContent = diam.toFixed(1);
+  document.getElementById('iP').textContent = (Math.PI * diam).toFixed(2);
+}
+
+// Ease in-out function
+function easeInOut(t) {
+  return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+}
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  
+  const padL = 40;
+  const padR = 40;
+  // Max diameter is 4. Max perimeter is 4*pi ~= 12.56
+  // Scale to fit max perimeter + diameter in width
+  const maxLogicalWidth = 4 * Math.PI;
+  const s = (W - padL - padR) / maxLogicalWidth;
+  
+  const groundY = H - 30;
+  
+  // Draw ruler (ground)
+  ctx.strokeStyle = css('--muted');
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(padL, groundY);
+  ctx.lineTo(W - padR + 20, groundY);
+  ctx.stroke();
+
+  // Tick marks in units of diameter
+  ctx.fillStyle = css('--muted');
+  ctx.font = `14px ${css('--sans')}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  
+  const D = diam * s; // pixel length of one diameter
+  
+  for(let i=0; i<=4; i++) {
+    const x = padL + i * D;
+    if (x > W - padR + 20) break;
+    
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, groundY - 5); ctx.lineTo(x, groundY + 8); ctx.stroke();
+    
+    if (i === 0) {
+      ctx.fillText("0", x, groundY + 12);
+    } else {
+      ctx.fillText(i + "×d", x, groundY + 12);
+    }
+  }
+
+  const ease = easeInOut(animProg);
+  const R = (diam/2) * s;
+  
+  // Circle travel distance
+  const travelDist = Math.PI * diam * s;
+  const currentDist = travelDist * ease;
+  const cx = padL + currentDist;
+  const cy = groundY - R;
+  const angle = 2 * Math.PI * ease; // Full turn
+
+  // Draw the "unrolled" perimeter line on the ground
+  if (ease > 0) {
+    ctx.strokeStyle = css('--turquoise');
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(padL, groundY);
+    ctx.lineTo(cx, groundY);
+    ctx.stroke();
+  }
+  
+  // Show Pi marker when fully unrolled
+  if (ease === 1) {
+    ctx.strokeStyle = css('--turquoise');
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx, groundY - 5); ctx.lineTo(cx, groundY + 8); ctx.stroke();
+    ctx.fillStyle = css('--turquoise');
+    ctx.font = `bold 14px ${css('--sans')}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText("π×d", cx, groundY + 12);
+  }
+
+  // Draw the circle
+  ctx.strokeStyle = css('--blue');
+  ctx.lineWidth = 3;
+  ctx.fillStyle = css('--blue') + '22';
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI*2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Draw spokes to show rotation
+  const numSpokes = 8;
+  for(let i=0; i<numSpokes; i++) {
+    const a = angle + i * (Math.PI*2 / numSpokes);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx - Math.sin(a)*R, cy + Math.cos(a)*R); // Start with spoke pointing straight DOWN when angle=0
+    
+    // Highlight the "bottom" spoke (the paint point)
+    if (i === 0) {
+      ctx.strokeStyle = css('--turquoise');
+      ctx.lineWidth = 4;
+    } else {
+      ctx.strokeStyle = css('--blue') + '66';
+      ctx.lineWidth = 2;
+    }
+    ctx.stroke();
+    
+    // Draw paint dot on the bottom spoke
+    if (i === 0) {
+      ctx.fillStyle = css('--turquoise');
+      ctx.beginPath();
+      ctx.arc(cx - Math.sin(a)*R, cy + Math.cos(a)*R, 5, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  updateInfo();
+}
+
+function animate() {
+  if (animDir === 0) return;
+  animProg += animDir * 0.01;
+  if (animProg >= 1) { animProg = 1; animDir = 0; document.getElementById('btnAnim').textContent='◀ Rembobiner'; }
+  if (animProg <= 0) { animProg = 0; animDir = 0; document.getElementById('btnAnim').textContent='▶ Dérouler (1 tour complet)'; }
+  draw();
+  if (animDir !== 0) rafId = requestAnimationFrame(animate);
+}
+
+document.getElementById('btnAnim').addEventListener('click', function() {
+  animDir = animProg > 0.5 ? -1 : 1;
+  this.textContent = '⏸ En cours…';
+  cancelAnimationFrame(rafId); rafId = requestAnimationFrame(animate);
+});
+document.getElementById('sD').addEventListener('input', function() {
+  diam = +this.value; document.getElementById('vD').textContent=diam.toFixed(1); draw();
+});
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

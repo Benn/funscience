@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Visualisation géométrique des trois identités remarquables du collège et lycée.">
+  <title>Identités remarquables — Labo Maths &amp; Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#E05A4E;--blue:#378ADD;--amber:#F59E0B;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:680px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:14px}
+
+    .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+    .tab{padding:7px 14px;border:1px solid var(--border);border-radius:8px;
+      background:var(--bg2);color:var(--muted);font-family:var(--mono);font-size:.78rem;
+      cursor:pointer;transition:all .15s;white-space:nowrap}
+    .tab.active{background:var(--green);border-color:var(--green);color:#fff;font-weight:bold}
+    .tab:hover:not(.active){border-color:var(--green);color:var(--green)}
+
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6;min-height:56px}
+
+    .canvas-wrap{width:100%;max-width:480px;margin:0 auto}
+    canvas{display:block;width:100%;height:auto;border-radius:8px}
+
+    .controls{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+    .row{display:flex;align-items:center;gap:10px}
+    label{font-family:var(--mono);font-size:.85rem;min-width:60px;color:var(--muted)}
+    input[type=range]{flex:1;accent-color:var(--green);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.85rem;min-width:36px;text-align:right;font-weight:bold}
+
+    .legend{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;background:var(--bg2);
+      border-radius:8px;padding:12px 16px}
+    .leg-item{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:.8rem}
+    .leg-swatch{width:16px;height:16px;border-radius:3px;flex-shrink:0}
+
+    .expand-note{margin-top:12px;font-size:.8rem;color:var(--muted);line-height:1.5;
+      background:var(--bg2);border-radius:8px;padding:10px 14px}
+  </style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Identités remarquables</h1>
+
+  <div class="tabs">
+    <button class="tab active" data-id="0">(a + b)²</button>
+    <button class="tab" data-id="1">(a − b)²</button>
+    <button class="tab" data-id="2">(a + b)(a − b)</button>
+  </div>
+
+  <div class="formula-box" id="formulaBox"></div>
+
+  <div class="canvas-wrap">
+    <canvas id="c" width="480" height="480"
+      role="img" aria-label="Démonstration géométrique de l'identité remarquable"></canvas>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <label for="sA">a =</label>
+      <input type="range" id="sA" min="1" max="7" step="0.5" value="4">
+      <span class="val" id="vA">4</span>
+    </div>
+    <div class="row">
+      <label for="sB">b =</label>
+      <input type="range" id="sB" min="0.5" max="4" step="0.5" value="2">
+      <span class="val" id="vB">2</span>
+    </div>
+  </div>
+
+  <div class="legend" id="legend"></div>
+  <div class="expand-note" id="note"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const W      = 480;
+canvas.width = canvas.height = W;
+
+let identity = 0;
+let a = 4, b = 2;
+
+const PAL = {
+  a2:    '#378ADD',
+  ab:    '#1D9E75',
+  b2:    '#F59E0B',
+  minus: '#E05A4E',
+};
+
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function renderKatex(selector, tex) {
+  const el = document.querySelector(selector);
+  katex.render(tex, el, {throwOnError: false, displayMode: true});
+}
+
+function updateFormula() {
+  const a2 = (a*a).toFixed(1), b2 = (b*b).toFixed(1),
+        ab2 = (2*a*b).toFixed(1), ab = (a*b).toFixed(1),
+        sum2 = ((a+b)**2).toFixed(1),
+        diff2 = ((a-b)**2).toFixed(1),
+        prod = ((a+b)*(a-b)).toFixed(1),
+        diff_sq = (a*a - b*b).toFixed(1);
+
+  const formulae = [
+    `(a+b)^2 = a^2 + 2ab + b^2 \\quad \\Rightarrow \\quad (${a}+${b})^2 = ${a2} + ${ab2} + ${b2} = ${sum2}`,
+    `(a-b)^2 = a^2 - 2ab + b^2 \\quad \\Rightarrow \\quad (${a}-${b})^2 = ${a2} - ${ab2} + ${b2} = ${diff2}`,
+    `(a+b)(a-b) = a^2 - b^2 \\quad \\Rightarrow \\quad (${a}+${b})(${a}-${b}) = ${a2} - ${b2} = ${diff_sq}`,
+  ];
+  renderKatex('#formulaBox', formulae[identity]);
+}
+
+function updateLegend() {
+  const legends = [
+    [
+      {color: PAL.a2, label: `a² = ${(a*a).toFixed(1)}`},
+      {color: PAL.ab, label: `ab = ${(a*b).toFixed(1)} (×2)`},
+      {color: PAL.b2, label: `b² = ${(b*b).toFixed(1)}`},
+    ],
+    [
+      {color: PAL.a2, label: `a² = ${(a*a).toFixed(1)}`},
+      {color: PAL.ab, label: `ab = ${(a*b).toFixed(1)} (soustrait ×2)`},
+      {color: PAL.b2, label: `b² = ${(b*b).toFixed(1)}`},
+      {color: PAL.minus, label: `(a−b)² = ${((a-b)**2).toFixed(1)}`},
+    ],
+    [
+      {color: PAL.a2, label: `a² = ${(a*a).toFixed(1)}`},
+      {color: PAL.minus, label: `b² = ${(b*b).toFixed(1)} (retiré)`},
+      {color: PAL.ab, label: `(a+b)(a−b) = ${((a+b)*(a-b)).toFixed(1)}`},
+    ],
+  ];
+  const notes = [
+    `Le grand carré (a+b)² se divise en 4 pièces : un carré a², deux rectangles ab et un carré b².`,
+    `On retire 2 rectangles ab du carré a² puis on rajoute b² : il reste exactement (a−b)².`,
+    `Le grand carré a² moins le petit carré b² forme un L qui se réarrange en rectangle (a+b)×(a−b).`,
+  ];
+  const el = document.getElementById('legend');
+  el.innerHTML = legends[identity]
+    .map(({color, label}) =>
+      `<div class="leg-item"><div class="leg-swatch" style="background:${color}"></div>${label}</div>`)
+    .join('');
+  document.getElementById('note').textContent = notes[identity];
+}
+
+// ─── Drawing helpers ─────────────────────────────────────────────────────────
+
+function fillRect(x, y, w, h, color, alpha=1) {
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h);
+  ctx.globalAlpha = 1;
+}
+
+function strokeRect(x, y, w, h, color='#0004', lw=1.5) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.strokeRect(x + lw/2, y + lw/2, w - lw, h - lw);
+}
+
+function label(text, x, y, color='#fff', size=13) {
+  ctx.font = `bold ${size}px 'Courier New', monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+function dimLine(x1, y1, x2, y2, txt, side=1) {
+  ctx.strokeStyle = css('--muted') || '#999';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.setLineDash([]);
+  const mx = (x1+x2)/2, my = (y1+y2)/2;
+  ctx.font = `12px 'Courier New', monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = css('--muted') || '#999';
+  const offX = (y1===y2) ? 0 : side*14;
+  const offY = (x1===x2) ? 0 : side*14;
+  ctx.fillText(txt, mx+offX, my+offY);
+}
+
+// ─── Identity 0 : (a+b)² ─────────────────────────────────────────────────────
+
+function drawId0() {
+  const margin = 60;
+  const avail  = W - 2*margin;
+  const tot    = a + b;
+  const s      = avail / tot;      // px per unit
+  const ox     = margin, oy = margin;
+  const sa     = a * s, sb = b * s;
+
+  // background clear
+  ctx.fillStyle = css('--bg') || '#fff';
+  ctx.fillRect(0, 0, W, W);
+
+  // 4 zones
+  fillRect(ox,      oy,      sa, sa, PAL.a2,  .82);  // a²
+  fillRect(ox+sa,   oy,      sb, sa, PAL.ab,  .75);  // ab  (top-right)
+  fillRect(ox,      oy+sa,   sa, sb, PAL.ab,  .75);  // ab  (bottom-left)
+  fillRect(ox+sa,   oy+sa,   sb, sb, PAL.b2,  .80);  // b²
+
+  // borders
+  strokeRect(ox,    oy,    sa, sa, '#fff5', 1.5);
+  strokeRect(ox+sa, oy,    sb, sa, '#fff5', 1.5);
+  strokeRect(ox,    oy+sa, sa, sb, '#fff5', 1.5);
+  strokeRect(ox+sa, oy+sa, sb, sb, '#fff5', 1.5);
+  strokeRect(ox, oy, sa+sb, sa+sb, css('--text')+'66' || '#0006', 2);
+
+  // labels
+  if (sa > 40) label('a²', ox+sa/2, oy+sa/2);
+  if (sb > 24 && sa > 24) label('ab', ox+sa+sb/2, oy+sa/2);
+  if (sb > 24 && sa > 24) label('ab', ox+sa/2, oy+sa+sb/2);
+  if (sb > 30) label('b²', ox+sa+sb/2, oy+sa+sb/2);
+
+  // dimension lines
+  const bot = oy + sa + sb + 18;
+  const rgt = ox + sa + sb + 18;
+  dimLine(ox, bot, ox+sa,    bot, 'a', -1);
+  dimLine(ox+sa, bot, ox+sa+sb, bot, 'b', -1);
+  dimLine(rgt, oy, rgt, oy+sa,    'a');
+  dimLine(rgt, oy+sa, rgt, oy+sa+sb, 'b');
+}
+
+// ─── Identity 1 : (a−b)² ─────────────────────────────────────────────────────
+
+function drawId1() {
+  if (a <= b) { b = Math.max(0.5, a - 0.5); document.getElementById('sB').value = b; document.getElementById('vB').textContent = b; }
+  const margin = 60;
+  const avail  = W - 2*margin;
+  const s      = avail / a;
+  const ox = margin, oy = margin;
+  const sa = a * s, sb = b * s, sd = (a-b) * s;
+
+  ctx.fillStyle = css('--bg') || '#fff';
+  ctx.fillRect(0, 0, W, W);
+
+  // full a² square (light)
+  fillRect(ox, oy, sa, sa, PAL.a2, .25);
+
+  // (a-b)² zone top-left
+  fillRect(ox, oy, sd, sd, PAL.minus, .82);
+
+  // two ab rectangles (to be subtracted)
+  fillRect(ox+sd, oy,    sb, sd, PAL.ab, .60);  // right of (a-b)²
+  fillRect(ox,    oy+sd, sd, sb, PAL.ab, .60);  // below  (a-b)²
+
+  // b² zone (added back)
+  fillRect(ox+sd, oy+sd, sb, sb, PAL.b2, .80);
+
+  // borders
+  strokeRect(ox, oy, sa, sa, css('--text')+'44' || '#0004', 1.5);
+  strokeRect(ox, oy, sd, sd, '#fff4', 2);
+  strokeRect(ox+sd, oy,    sb, sd, '#fff4', 1.5);
+  strokeRect(ox,    oy+sd, sd, sb, '#fff4', 1.5);
+  strokeRect(ox+sd, oy+sd, sb, sb, '#fff4', 1.5);
+
+  if (sd > 40) label('(a−b)²', ox+sd/2, oy+sd/2);
+  if (sb > 24 && sd > 24) label('ab', ox+sd+sb/2, oy+sd/2, '#fff');
+  if (sb > 24 && sd > 24) label('ab', ox+sd/2, oy+sd+sb/2, '#fff');
+  if (sb > 30) label('b²', ox+sd+sb/2, oy+sd+sb/2);
+
+  // label full square outline
+  ctx.font = `12px 'Courier New', monospace`;
+  ctx.fillStyle = PAL.a2;
+  ctx.textAlign = 'center';
+  ctx.fillText('← a →', ox + sa/2, oy - 18);
+
+  const bot = oy + sa + 18;
+  const rgt = ox + sa + 18;
+  dimLine(ox, bot, ox+sd, bot, 'a−b', -1);
+  dimLine(ox+sd, bot, ox+sa, bot, 'b', -1);
+  dimLine(rgt, oy, rgt, oy+sd, 'a−b');
+  dimLine(rgt, oy+sd, rgt, oy+sa, 'b');
+}
+
+// ─── Identity 2 : (a+b)(a−b) = a²−b² ────────────────────────────────────────
+
+function drawId2() {
+  if (a <= b) { b = Math.max(0.5, a - 0.5); document.getElementById('sB').value = b; document.getElementById('vB').textContent = b; }
+
+  // Left: a² with b² cut away (L-shape)
+  // Right: rectangle (a+b) × (a-b)
+  const margin = 40;
+  const halfW  = (W - 3*margin) / 2;
+  const avail  = Math.min(halfW, W - 2*margin);
+  const s      = avail / a;
+  const sa     = a * s, sb = b * s, sd = (a-b) * s;
+
+  ctx.fillStyle = css('--bg') || '#fff';
+  ctx.fillRect(0, 0, W, W);
+
+  // ── Left: a² square ──
+  const lx = margin, ly = (W - sa) / 2;
+  fillRect(lx, ly, sa, sa, PAL.a2, .55);
+  strokeRect(lx, ly, sa, sa, css('--text')+'55', 1.5);
+
+  // b² cut (bottom-right corner)
+  fillRect(lx+sd, ly+sd, sb, sb, PAL.minus, .75);
+  strokeRect(lx+sd, ly+sd, sb, sb, '#fff5', 1.5);
+  if (sb > 24) label('b²', lx+sd+sb/2, ly+sd+sb/2);
+  if (sa > 40) label('a²', lx+sa/2, ly+sa/2, css('--text')||'#111', 12);
+
+  // dashed cut lines
+  ctx.strokeStyle = '#0005';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(lx+sd, ly); ctx.lineTo(lx+sd, ly+sd); ctx.lineTo(lx+sa, ly+sd);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Arrow between
+  const midX = margin + avail + margin/2;
+  const midY = W / 2;
+  ctx.fillStyle = css('--muted') || '#777';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('=', midX, midY);
+
+  // ── Right: rectangle (a+b)×(a-b) ──
+  const rx = margin + avail + margin;
+  const rw = (a+b)*s * ((W - 3*margin) / 2) / ((a+b)*s); // clamp
+  // recalculate scale for right rectangle to fit the same height
+  const sR = avail / (a + b); // px per unit for the right side (width = a+b)
+  const rwR = (a+b)*sR, rhR = (a-b)*sR;
+  const ry  = (W - rhR) / 2;
+
+  fillRect(rx, ry, rwR, rhR, PAL.ab, .78);
+  strokeRect(rx, ry, rwR, rhR, '#fff5', 2);
+  if (rwR > 50 && rhR > 24)
+    label(`(a+b)(a−b)`, rx + rwR/2, ry + rhR/2, '#fff', 11);
+
+  // dim lines left
+  dimLine(lx, ly-18, lx+sa, ly-18, 'a', -1);
+  dimLine(lx-18, ly, lx-18, ly+sa, 'a');
+  dimLine(lx+sd-18, ly+sd, lx+sd-18, ly+sa, 'b', -1);
+
+  // dim lines right
+  dimLine(rx, ry-18, rx+rwR, ry-18, 'a+b', -1);
+  dimLine(rx+rwR+14, ry, rx+rwR+14, ry+rhR, 'a−b');
+}
+
+// ─── Main draw ───────────────────────────────────────────────────────────────
+
+function draw() {
+  if (identity === 0) drawId0();
+  else if (identity === 1) drawId1();
+  else drawId2();
+  updateFormula();
+  updateLegend();
+}
+
+// ─── Controls ────────────────────────────────────────────────────────────────
+
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    identity = +btn.dataset.id;
+    draw();
+  });
+});
+
+document.getElementById('sA').addEventListener('input', function() {
+  a = +this.value;
+  document.getElementById('vA').textContent = a;
+  if (identity !== 0 && b >= a) {
+    b = Math.max(0.5, a - 0.5);
+    document.getElementById('sB').value = b;
+    document.getElementById('vB').textContent = b;
+  }
+  draw();
+});
+
+document.getElementById('sB').addEventListener('input', function() {
+  b = +this.value;
+  if (identity !== 0 && b >= a) { b = Math.max(0.5, a - 0.5); this.value = b; }
+  document.getElementById('vB').textContent = b;
+  draw();
+});
+
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+draw();
+</script>
+</body>
+</html>

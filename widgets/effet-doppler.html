@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Effet Doppler : visualisez la compression des ondes pour une source mobile.">
+  <title>Effet Doppler — Labo Maths & Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:720px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:16px}
+    .canvas-wrap{width:100%;margin:0 auto 16px auto}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;background:var(--bg2)}
+    .controls{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+    .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    label{font-family:var(--mono);font-size:.85rem;min-width:180px;color:var(--muted)}
+    input[type=range]{flex:1;min-width:100px;accent-color:var(--blue);cursor:pointer}
+    .val{font-family:var(--mono);font-size:.85rem;min-width:70px;text-align:right}
+    .btn-play{padding:8px 24px;background:var(--blue);color:#fff;border:none;border-radius:8px;font-family:var(--sans);font-size:.9rem;cursor:pointer}
+    .info{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+      background:var(--bg2);border-radius:8px;padding:14px;text-align:center}
+    @media(max-width:500px){.info{grid-template-columns:repeat(2,1fr)}}
+    .info-item .lbl{font-size:.75rem;color:var(--muted);margin-bottom:4px}
+    .info-item .v{font-family:var(--mono);font-size:1.1rem;font-weight:bold}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+    .pedagogy{background:var(--bg2);border-left:4px solid var(--blue);border-radius:0 8px 8px 0;
+      padding:12px 16px;margin-top:16px;font-size:.88rem;line-height:1.7;}
+    .pedagogy b{color:var(--blue);}
+</style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Effet Doppler & Mur du son</h1>
+  <div class="formula-box">\[ f' = f \cdot \dfrac{c}{c - v_s} \;\text{(source s'approche)} \qquad M = \dfrac{v_s}{c} \qquad \sin\theta = \dfrac{1}{M} \;\text{(cône de Mach)} \]</div>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Ondes circulaires émises par une source en mouvement"></canvas>
+  </div>
+  <div class="controls">
+    <div class="row">
+      <label for="sV">Vitesse source v<sub>s</sub> =</label>
+      <input type="range" id="sV" min="0" max="1.5" step="0.1" value="0.5">
+      <span class="val" id="vV">0.5 c</span>
+    </div>
+  </div>
+  <div style="display:flex; justify-content:center; gap:10px;">
+    <button class="btn-play" id="btnPlay">⏸ Pause</button>
+    <button class="btn-play" id="btnReset" style="background:var(--bg);color:var(--text);border:1px solid var(--border)">↺ Relancer</button>
+  </div>
+  <div class="info" style="margin-top:16px">
+    <div class="info-item">
+      <div class="lbl">Mach M = v<sub>s</sub>/c</div>
+      <div class="v" id="iMach">0.5</div>
+    </div>
+    <div class="info-item">
+      <div class="lbl">f' / f (devant)</div>
+      <div class="v" id="iFreq" style="color:var(--blue)">2.00×</div>
+    </div>
+    <div class="info-item" style="grid-column:span 2">
+      <div class="lbl">Effet observé</div>
+      <div class="v" id="iEffect" style="color:var(--blue)">Compression avant</div>
+    </div>
+  </div>
+  <div class="pedagogy">
+    <b>Principe :</b> la source "rattrape" les ondes qu'elle vient d'émettre vers l'avant → les fronts d'onde se <b>compriment devant</b> (fréquence plus haute, son aigu) et s'écartent derrière (son grave).<br>
+    <b>Mur du son (M = 1) :</b> la source se déplace exactement à la vitesse du son — toutes les ondes s'accumulent au même point, formant un choc de surpression (bang sonique).<br>
+    <b>Cône de Mach (M &gt; 1) :</b> la source dépasse le son. Les ondes s'enroulent dans un cône de demi-angle θ tel que sin θ = c/v<sub>s</sub> = 1/M.
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let W, H;
+let vsMach = 0.5; // v_s / c
+const C = 80; // wave speed in px/s
+let srcX = 0;
+let waves = [];
+let running = true, rafId, lastT = performance.now(), timeSinceLastWave = 0;
+const emitInterval = 0.2; // seconds
+
+function resize() {
+  const w = canvas.parentElement.clientWidth;
+  canvas.width = W = w; canvas.height = H = Math.round(w * 0.4);
+  srcX = W/2;
+  waves = [];
+  draw();
+}
+
+function updateInfo() {
+  document.getElementById('iMach').textContent = vsMach.toFixed(1);
+  const freqEl = document.getElementById('iFreq');
+  const eff = document.getElementById('iEffect');
+  if (vsMach === 0) {
+    eff.textContent = "Aucun (source fixe)"; eff.style.color = css('--text');
+    freqEl.textContent = '1.00×';
+  } else if (vsMach < 1) {
+    eff.textContent = "Compression devant / dilatation derrière"; eff.style.color = css('--blue');
+    freqEl.textContent = (1 / (1 - vsMach)).toFixed(2) + '×';
+  } else if (vsMach === 1) {
+    eff.textContent = "Mur du son (bang sonique)"; eff.style.color = css('--coral');
+    freqEl.textContent = '∞';
+  } else {
+    eff.textContent = `Cône de Mach (θ = ${(Math.asin(1/vsMach)*180/Math.PI).toFixed(0)}°)`; eff.style.color = css('--violet');
+    freqEl.textContent = '∞';
+  }
+}
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  
+  // Waves
+  ctx.strokeStyle = css('--blue') + 'aa';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < waves.length; i++) {
+    const w = waves[i];
+    ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI*2); ctx.stroke();
+  }
+
+  // Source
+  ctx.fillStyle = css('--coral');
+  ctx.beginPath(); ctx.arc(srcX, H/2, 6, 0, Math.PI*2); ctx.fill();
+}
+
+function animate(t) {
+  if (running) {
+    const dt = (t - lastT) / 1000;
+    
+    // Move source
+    srcX += (vsMach * C) * dt;
+    if (srcX > W + 50) {
+      srcX = -50;
+      waves = [];
+    }
+    
+    // Expand waves
+    for (let i = waves.length - 1; i >= 0; i--) {
+      waves[i].r += C * dt;
+      if (waves[i].r > W * 1.5) {
+        waves.splice(i, 1);
+      }
+    }
+
+    // Emit new wave
+    timeSinceLastWave += dt;
+    if (timeSinceLastWave >= emitInterval) {
+      waves.push({ x: srcX, y: H/2, r: 0 });
+      timeSinceLastWave = 0;
+    }
+    
+    draw();
+  }
+  lastT = t;
+  rafId = requestAnimationFrame(animate);
+}
+
+document.getElementById('btnPlay').addEventListener('click', function() {
+  running = !running;
+  this.textContent = running ? '⏸ Pause' : '▶ Animer';
+  if (running) lastT = performance.now();
+});
+
+document.getElementById('btnReset').addEventListener('click', function() {
+  srcX = vsMach > 0 ? -50 : W/2;
+  waves = [];
+  draw();
+});
+
+document.getElementById('sV').addEventListener('input', function() {
+  vsMach = +this.value; document.getElementById('vV').textContent = vsMach.toFixed(1) + ' c';
+  updateInfo();
+});
+
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+resize();
+updateInfo();
+rafId = requestAnimationFrame(animate);
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>

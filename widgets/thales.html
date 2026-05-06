@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Théorème de Thalès interactif — conservation des proportions avec droites parallèles.">
+  <title>Théorème de Thalès — Labo Maths & Physique</title>
+  <style>
+    :root{--green:#1D9E75;--violet:#7F77DD;--coral:#14B8A6;--blue:#378ADD;--amber:#06B6D4;--turquoise:#14B8A6;
+      --bg:#fff;--bg2:#f5f5f3;--border:rgba(0,0,0,.10);--text:#1a1a18;--muted:#77776e;
+      --mono:'Courier New',monospace;--sans:Georgia,serif;}
+    @media(prefers-color-scheme:dark){:root{--bg:#141414;--bg2:#1f1f1e;
+      --border:rgba(255,255,255,.10);--text:#ebebea;--muted:#9a9a94;}}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg2);color:var(--text);padding:16px;min-height:100vh}
+    .widget{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:750px;margin:0 auto}
+    h1{font-size:1.15rem;margin-bottom:8px}
+    .hint{text-align:center;font-size:0.85rem;color:var(--muted);margin-bottom:12px;}
+    .canvas-wrap{width:100%;margin:0 auto;position:relative;touch-action:none}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;background:var(--bg2);cursor:crosshair}
+    .info{margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+      background:var(--bg2);border-radius:8px;padding:14px;text-align:center}
+    .info-item{display:flex;flex-direction:column;gap:4px;}
+    .lbl{font-size:.8rem;color:var(--muted);font-family:var(--mono)}
+    .v{font-family:var(--mono);font-size:1rem;font-weight:bold}
+    .formula{grid-column: span 3; text-align: center; margin-top: 10px; font-size: 1.2rem; font-weight: bold; font-family: var(--mono);}
+    .ratio-val{display:inline-block; padding: 4px 10px; background:var(--border); border-radius:4px; margin-left: 6px; color:var(--text);}
+  
+    .formula-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      padding:10px 18px;margin-bottom:16px;text-align:center;overflow-x:auto;line-height:1.6}
+    .formula-box .katex-display{margin:.3em 0}
+  </style>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+</head>
+<body>
+<div class="widget">
+  <h1>Théorème de Thalès</h1>
+  <p class="hint">Déplacez les droites parallèles (pointillés) et ajustez les sécantes.</p>
+  <div class="canvas-wrap">
+    <canvas id="c" role="img" aria-label="Droites sécantes et parallèles interactives démontrant le théorème de Thalès"></canvas>
+  </div>
+  <div class="info">
+    <div class="info-item" style="color:var(--turquoise)">
+      <div class="lbl">Côté gauche</div>
+      <div class="v">AB = <span id="vAB"></span></div>
+      <div class="v">AM = <span id="vAM"></span></div>
+      <div class="v" style="margin-top:4px;">AB / AM = <span id="r1"></span></div>
+    </div>
+    <div class="info-item" style="color:var(--blue)">
+      <div class="lbl">Côté droit</div>
+      <div class="v">AC = <span id="vAC"></span></div>
+      <div class="v">AN = <span id="vAN"></span></div>
+      <div class="v" style="margin-top:4px;">AC / AN = <span id="r2"></span></div>
+    </div>
+    <div class="info-item" style="color:var(--green)">
+      <div class="lbl">Parallèles</div>
+      <div class="v">BC = <span id="vBC"></span></div>
+      <div class="v">MN = <span id="vMN"></span></div>
+      <div class="v" style="margin-top:4px;">BC / MN = <span id="r3"></span></div>
+    </div>
+    <div class="formula">
+      <span style="color:var(--turquoise)">AB / AM</span> = 
+      <span style="color:var(--blue)">AC / AN</span> = 
+      <span style="color:var(--green)">BC / MN</span> = 
+      <span class="ratio-val" id="rAll"></span>
+    </div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+let W, H;
+// Intersection A is fixed
+const A = {x: 375, y: 80};
+
+// Controls
+let leftAng = Math.PI * 0.7; // Angle of d1 (going down-left)
+let rightAng = Math.PI * 0.25; // Angle of d2 (going down-right)
+let yBC = 180; // Y coordinate of parallel line 1
+let yMN = 320; // Y coordinate of parallel line 2
+
+// Handles for dragging
+let hLeft, hRight, hBC, hMN;
+let dragging = null;
+
+function resize() {
+  const size = Math.min(canvas.parentElement.clientWidth, 750);
+  W = canvas.width = size;
+  H = canvas.height = size * 0.6;
+  A.x = W / 2;
+  A.y = H * 0.15;
+  draw();
+}
+
+function dist(p1, p2) {
+  return Math.sqrt((p1.x-p2.x)**2 + (p1.y-p2.y)**2);
+}
+
+function intersectHorizLine(ang, yTarget) {
+  // Line: x(t) = A.x + t * cos(ang), y(t) = A.y + t * sin(ang)
+  // y(t) = yTarget => t = (yTarget - A.y) / sin(ang)
+  const t = (yTarget - A.y) / Math.sin(ang);
+  return {x: A.x + t * Math.cos(ang), y: yTarget};
+}
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  
+  // Calculate points
+  const B = intersectHorizLine(leftAng, yBC);
+  const M = intersectHorizLine(leftAng, yMN);
+  const C = intersectHorizLine(rightAng, yBC);
+  const N = intersectHorizLine(rightAng, yMN);
+
+  // Define handles for dragging
+  // Ray handles (at bottom of screen)
+  hLeft = intersectHorizLine(leftAng, H - 20);
+  hRight = intersectHorizLine(rightAng, H - 20);
+  
+  // Parallel line handles
+  hBC = {x: W - 40, y: yBC};
+  hMN = {x: 40, y: yMN};
+
+  // Draw secants
+  ctx.strokeStyle = css('--text');
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(A.x - Math.cos(leftAng)*50, A.y - Math.sin(leftAng)*50);
+  ctx.lineTo(hLeft.x, hLeft.y);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(A.x - Math.cos(rightAng)*50, A.y - Math.sin(rightAng)*50);
+  ctx.lineTo(hRight.x, hRight.y);
+  ctx.stroke();
+
+  // Draw parallels
+  ctx.strokeStyle = css('--muted');
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath(); ctx.moveTo(20, yBC); ctx.lineTo(W - 20, yBC); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(20, yMN); ctx.lineTo(W - 20, yMN); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Draw segments
+  ctx.strokeStyle = css('--turquoise'); ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+  
+  ctx.strokeStyle = css('--blue'); ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(C.x, C.y); ctx.stroke();
+  
+  ctx.strokeStyle = css('--green'); ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.stroke();
+
+  // Draw points
+  const drawPt = (pt, color, label, offX, offY) => {
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = css('--text');
+    ctx.font = `bold 16px ${css('--sans')}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, pt.x + offX, pt.y + offY);
+  };
+  
+  drawPt(A, css('--text'), 'A', 0, -20);
+  drawPt(B, css('--turquoise'), 'B', -20, -15);
+  drawPt(C, css('--blue'), 'C', 20, -15);
+  drawPt(M, css('--text'), 'M', -20, -15);
+  drawPt(N, css('--text'), 'N', 20, -15);
+
+  // Draw handles
+  const drawHandle = (pt, isVert) => {
+    ctx.fillStyle = css('--bg');
+    ctx.strokeStyle = css('--text');
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (isVert) {
+      ctx.rect(pt.x - 10, pt.y - 15, 20, 30); // Vertical dragger for parallel lines
+    } else {
+      ctx.arc(pt.x, pt.y, 10, 0, Math.PI*2); // Circle for secant angle
+    }
+    ctx.fill(); ctx.stroke();
+    // Inner lines for grip
+    if (isVert) {
+      ctx.beginPath(); ctx.moveTo(pt.x-4, pt.y-5); ctx.lineTo(pt.x+4, pt.y-5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pt.x-4, pt.y); ctx.lineTo(pt.x+4, pt.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pt.x-4, pt.y+5); ctx.lineTo(pt.x+4, pt.y+5); ctx.stroke();
+    }
+  };
+  
+  drawHandle(hBC, true);
+  drawHandle(hMN, true);
+  drawHandle(hLeft, false);
+  drawHandle(hRight, false);
+
+  // Update logic and DOM
+  // Use abstract units instead of raw pixels (e.g., 100px = 1 unit)
+  const U = 50; 
+  const val = d => (d/U).toFixed(2);
+  const rval = r => r.toFixed(3);
+
+  const dAB = dist(A, B); const dAM = dist(A, M);
+  const dAC = dist(A, C); const dAN = dist(A, N);
+  const dBC = dist(B, C); const dMN = dist(M, N);
+
+  document.getElementById('vAB').textContent = val(dAB); document.getElementById('vAM').textContent = val(dAM);
+  document.getElementById('vAC').textContent = val(dAC); document.getElementById('vAN').textContent = val(dAN);
+  document.getElementById('vBC').textContent = val(dBC); document.getElementById('vMN').textContent = val(dMN);
+
+  const r1 = dAB / dAM;
+  const r2 = dAC / dAN;
+  const r3 = dBC / dMN;
+
+  document.getElementById('r1').textContent = rval(r1);
+  document.getElementById('r2').textContent = rval(r2);
+  document.getElementById('r3').textContent = rval(r3);
+  document.getElementById('rAll').textContent = rval((r1+r2+r3)/3); // Average to avoid tiny floating point diffs visually
+}
+
+// Dragging logic
+function getPointerPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * (canvas.width / rect.width),
+    y: (clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+
+function startDrag(e) {
+  const pos = getPointerPos(e);
+  // Check handles
+  if (Math.abs(pos.x - hBC.x) < 25 && Math.abs(pos.y - hBC.y) < 25) dragging = 'BC';
+  else if (Math.abs(pos.x - hMN.x) < 25 && Math.abs(pos.y - hMN.y) < 25) dragging = 'MN';
+  else if (dist(pos, hLeft) < 20) dragging = 'Left';
+  else if (dist(pos, hRight) < 20) dragging = 'Right';
+  
+  if (dragging) e.preventDefault();
+}
+
+function doDrag(e) {
+  if (!dragging) return;
+  const pos = getPointerPos(e);
+  
+  if (dragging === 'BC') {
+    yBC = Math.max(A.y + 30, Math.min(H - 40, pos.y));
+  } else if (dragging === 'MN') {
+    yMN = Math.max(A.y + 30, Math.min(H - 40, pos.y));
+  } else if (dragging === 'Left') {
+    leftAng = Math.atan2(pos.y - A.y, pos.x - A.x);
+    if (leftAng < 0) leftAng += Math.PI*2;
+  } else if (dragging === 'Right') {
+    rightAng = Math.atan2(pos.y - A.y, pos.x - A.x);
+    if (rightAng < 0) rightAng += Math.PI*2;
+  }
+  draw();
+}
+
+function endDrag() {
+  dragging = null;
+}
+
+canvas.addEventListener('mousedown', startDrag);
+window.addEventListener('mousemove', doDrag);
+window.addEventListener('mouseup', endDrag);
+
+canvas.addEventListener('touchstart', startDrag, {passive:false});
+window.addEventListener('touchmove', doDrag, {passive:false});
+window.addEventListener('touchend', endDrag);
+
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+window.addEventListener('resize', resize);
+resize();
+</script>
+
+<!-- KaTeX render -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      {left: '\\[', right: '\\]', display: true},
+      {left: '\\(', right: '\\)', display: false}
+    ],
+    throwOnError: false,
+    ignoredTags: ['script','noscript','style','textarea','canvas']
+  });
+</script>
+</body>
+</html>
